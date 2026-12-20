@@ -266,6 +266,18 @@ class SettingsStore(context: Context) {
         private const val KEY_ACTIONS = "enabled_actions"
         private const val KEY_DOUBLE_TAP = "gesture_double_tap"
         private const val KEY_LONG_PRESS = "gesture_long_press"
+        private const val KEY_LONG_PRESS_MS = "gesture_long_press_ms"
+        private const val KEY_DOUBLE_TAP_MS = "gesture_double_tap_ms"
+        private const val KEY_ORB_STYLE = "orb_style"
+        private const val KEY_ACCENT = "orb_accent"
+        private const val KEY_SHINE = "orb_shine"
+        private const val KEY_IDLE_FADE = "idle_fade"
+        private const val KEY_IDLE_DIM = "idle_dim"
+        private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
+        private const val KEY_SCHEDULE_START = "schedule_start"
+        private const val KEY_SCHEDULE_END = "schedule_end"
+        private const val KEY_HIDE_LANDSCAPE = "hide_landscape"
+        private const val KEY_HIDDEN_APPS = "hidden_apps"
         private const val KEY_SHORTCUTS = "app_shortcuts"
 
         /** Sentinel id meaning "gesture disabled". */

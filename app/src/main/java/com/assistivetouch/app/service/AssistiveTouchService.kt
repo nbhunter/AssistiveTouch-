@@ -92,6 +92,8 @@ class AssistiveTouchService : android.app.Service() {
     @Volatile
     private var lastForegroundApp: String? = null
 
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     /**
      * Self-heal: aggressive OEMs sometimes drop the overlay window while the
      * service survives — re-add it the moment the screen turns on or unlocks.
@@ -136,9 +138,10 @@ class AssistiveTouchService : android.app.Service() {
     fun onForegroundApp(packageName: String?) {
         if (packageName.isNullOrEmpty() || packageName == lastForegroundApp) return
         lastForegroundApp = packageName
-        runOnUiThread {
+        // WindowManager must be touched on the thread that owns the window.
+        mainHandler.post {
             try {
-                if (!Settings.canDrawOverlays(this)) return@runOnUiThread
+                if (!Settings.canDrawOverlays(this)) return@post
                 if (!overlayAllowed()) {
                     removeOverlay()
                 } else if (root == null) {
