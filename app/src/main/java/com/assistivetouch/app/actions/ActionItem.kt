@@ -30,7 +30,8 @@ enum class ActionItem(
     MUTE("mute", R.string.action_mute, R.drawable.ic_action_mute),
     COPY("copy", R.string.action_copy, R.drawable.ic_action_copy),
     CUT("cut", R.string.action_cut, R.drawable.ic_action_cut),
-    PASTE("paste", R.string.action_paste, R.drawable.ic_action_paste);
+    PASTE("paste", R.string.action_paste, R.drawable.ic_action_paste),
+    TORCH("torch", R.string.action_torch, R.drawable.ic_action_torch);
 
     companion object {
         val all: List<ActionItem> = values().toList()

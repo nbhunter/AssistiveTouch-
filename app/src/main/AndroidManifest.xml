@@ -21,6 +21,10 @@
     <!-- Ringer mode toggle (Mute action) — normal permission, auto-granted -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- Brightness slider: special grant via Settings.ACTION_MANAGE_WRITE_SETTINGS
+         (user toggles it manually; not a runtime permission) -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+
     <!-- Keep-alive alarm (inexact, no special permission needed) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 

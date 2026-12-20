@@ -25,7 +25,6 @@ import com.assistivetouch.app.actions.ActionExecutor
 import com.assistivetouch.app.actions.ActionItem
 import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.overlay.AssistiveTouchRoot
-import com.assistivetouch.app.overlay.DynamicIslandView
 import com.assistivetouch.app.util.KeepAlive
 import com.assistivetouch.app.util.ScheduleManager
 import com.assistivetouch.app.util.Ui
@@ -85,8 +84,6 @@ class AssistiveTouchService : android.app.Service() {
     private var windowManager: WindowManager? = null
     private var root: AssistiveTouchRoot? = null
     private var params: WindowManager.LayoutParams? = null
-    private var island: DynamicIslandView? = null
-    private var islandParams: WindowManager.LayoutParams? = null
     private var screen = Point()
     private var padPx = 0
     private var buttonPx = 0
@@ -169,6 +166,7 @@ class AssistiveTouchService : android.app.Service() {
         addOverlay()
         KeepAlive.schedule(this)
         ScheduleManager.scheduleNext(this)
+        ActionExecutor.initTorch(this)
 
         try {
             ContextCompat.registerReceiver(
@@ -208,10 +206,7 @@ class AssistiveTouchService : android.app.Service() {
     /** Run a menu entry: a system action or an app shortcut. */
     private fun executeMenuEntry(entry: MenuEntry) {
         ActionItem.fromId(entry.id)?.let { item ->
-            val ok = ActionExecutor.execute(this, item)
-            if (ok && entry.iconRes > 0) {
-                island?.showFeedback(entry.iconRes, entry.label)
-            }
+            ActionExecutor.execute(this, item)
             return
         }
         val pkg = entry.packageName ?: return
@@ -256,8 +251,6 @@ class AssistiveTouchService : android.app.Service() {
         if (!r.expandedConfig) {
             updateWindow(collapsedParams(pointOf(r)))
         }
-        island?.refresh()
-        updateIslandLayout()
     }
 
     override fun onDestroy() {
@@ -268,6 +261,7 @@ class AssistiveTouchService : android.app.Service() {
             // already unregistered
         }
         removeOverlay()
+        ActionExecutor.extinguishTorch(this)
         KeepAlive.schedule(this) // if the user still wants it, an alarm revives it
         super.onDestroy()
     }
@@ -305,11 +299,9 @@ class AssistiveTouchService : android.app.Service() {
 
         root = overlay
         overlay.initPosition(initial.x.toFloat(), initial.y.toFloat())
-        addIsland()
     }
 
     private fun removeOverlay() {
-        removeIsland()
         val overlay = root ?: return
         root = null
         try {
@@ -317,90 +309,6 @@ class AssistiveTouchService : android.app.Service() {
         } catch (_: Throwable) {
             // already gone
         }
-    }
-
-    // ------------------------------------------------------------- island
-
-    /** iPhone-style Dynamic Island pill (own window, sized to its state). */
-    private fun addIsland() {
-        if (!store.islandEnabled || island != null) return
-        try {
-            val view = DynamicIslandView(
-                context = this,
-                store = store,
-                onWindowChanged = { updateIslandLayout() },
-                onQuickAction = { item ->
-                    executeMenuEntry(
-                        MenuEntry(
-                            id = item.id,
-                            label = getString(item.label),
-                            iconRes = item.icon,
-                        ),
-                    )
-                },
-            )
-            view.refresh()
-            val p = buildIslandParams()
-            windowManager?.addView(view, p)
-            island = view
-            islandParams = p
-        } catch (_: Throwable) {
-            // Overlay permission flake — the orb keeps working; island retries
-            // on the next refresh.
-            island = null
-        }
-    }
-
-    private fun removeIsland() {
-        val view = island ?: return
-        island = null
-        islandParams = null
-        try {
-            windowManager?.removeViewImmediate(view)
-        } catch (_: Throwable) {
-            // already gone
-        }
-    }
-
-    /** Re-measure the island and resize its window to the current state. */
-    private fun updateIslandLayout() {
-        val view = island ?: return
-        val p = islandParams ?: return
-        try {
-            val spec = android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED)
-            view.measure(spec, spec)
-            if (p.width != view.measuredWidth || p.height != view.measuredHeight) {
-                p.width = view.measuredWidth
-                p.height = view.measuredHeight
-                windowManager?.updateViewLayout(view, p)
-            }
-        } catch (_: Throwable) {
-            // window went away — next refresh re-adds it
-        }
-    }
-
-    private fun buildIslandParams(): WindowManager.LayoutParams {
-        val p = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
-            PixelFormat.TRANSLUCENT,
-        )
-        p.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        p.y = Ui.dp(this, 4)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            try {
-                p.layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            } catch (_: Throwable) {
-                // older layout path — pill sits just below the cutout
-            }
-        }
-        return p
     }
 
     private fun refreshOverlay() {
@@ -417,16 +325,6 @@ class AssistiveTouchService : android.app.Service() {
         overlay.applyConfig()
         if (!overlay.expandedConfig) {
             updateWindow(collapsedParams(pointOf(overlay)))
-        }
-        if (store.islandEnabled) {
-            if (island == null) {
-                addIsland()
-            } else {
-                island?.refresh()
-                updateIslandLayout()
-            }
-        } else {
-            removeIsland()
         }
     }
 

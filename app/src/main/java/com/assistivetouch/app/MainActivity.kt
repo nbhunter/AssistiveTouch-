@@ -193,6 +193,49 @@ class MainActivity : AppCompatActivity() {
             AssistiveTouchService.refresh(this)
         }
 
+        // Device brightness (WRITE_SETTINGS is a special grant — one toggle
+        // in the system settings page, then the slider appears here).
+        if (Settings.System.canWrite(this)) {
+            val current = try {
+                Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS)
+            } catch (_: Throwable) {
+                128
+            }
+            addSliderRow(
+                card, getString(R.string.slider_brightness_title),
+                (current * 100) / 255, 1, 100,
+                { v -> getString(R.string.slider_value_percent, v) },
+            ) { v ->
+                try {
+                    Settings.System.putInt(
+                        contentResolver,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE,
+                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+                    )
+                    Settings.System.putInt(
+                        contentResolver,
+                        Settings.System.SCREEN_BRIGHTNESS,
+                        (v * 255) / 100,
+                    )
+                } catch (_: Throwable) {
+                    // permission revoked mid-drag — the row flips next resume
+                }
+            }
+        } else {
+            addValueRow(card, getString(R.string.slider_brightness_title), getString(R.string.brightness_grant)) {
+                try {
+                    startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                            Uri.parse("package:$packageName"),
+                        ),
+                    )
+                } catch (_: Throwable) {
+                    // no settings screen available
+                }
+            }
+        }
+
         addSwitchRow(card, getString(R.string.switch_haptics_title), store.haptics) {
             store.haptics = it
         }
@@ -247,11 +290,6 @@ class MainActivity : AppCompatActivity() {
                 AssistiveTouchService.refresh(this)
                 buildUi()
             }
-        }
-
-        addSwitchRow(card, getString(R.string.switch_island_title), store.islandEnabled) {
-            store.islandEnabled = it
-            AssistiveTouchService.refresh(this)
         }
 
         addSwitchRow(card, getString(R.string.switch_shine_title), store.shineEnabled) {
@@ -517,14 +555,98 @@ class MainActivity : AppCompatActivity() {
         content.addView(sectionHeader(getString(R.string.settings_section_actions)))
         val card = card()
 
-        for (item in ActionItem.all) {
-            addSwitchRow(card, getString(item.label), store.isActionEnabled(item.id)) { on ->
-                store.setActionEnabled(item.id, on)
-                AssistiveTouchService.refresh(this)
-            }
+        // Shown in the user's menu order so ↑/↓ visibly rearrange the menu
+        // (iOS "Customize Top Level Menu" parity).
+        val ordered = store.menuOrder().mapNotNull { id -> ActionItem.all.find { it.id == id } }
+        for (item in ordered) {
+            addOrderableSwitchRow(
+                card,
+                title = getString(item.label),
+                checked = store.isActionEnabled(item.id),
+                onChange = { on ->
+                    store.setActionEnabled(item.id, on)
+                    AssistiveTouchService.refresh(this)
+                },
+                onMove = { delta -> moveAction(item.id, delta) },
+            )
         }
 
         content.addView(card)
+    }
+
+    /** Swap an action with its neighbour in the persisted menu order. */
+    private fun moveAction(id: String, delta: Int) {
+        val order = store.menuOrder().toMutableList()
+        val from = order.indexOf(id)
+        val to = from + delta
+        if (from < 0 || to < 0 || to >= order.size) return
+        val tmp = order[from]
+        order[from] = order[to]
+        order[to] = tmp
+        store.setMenuOrder(order)
+        AssistiveTouchService.refresh(this)
+        buildUi()
+    }
+
+    /** Like [addSwitchRow] but with ↑/↓ buttons that reorder the menu. */
+    private fun addOrderableSwitchRow(
+        card: LinearLayout,
+        title: String,
+        checked: Boolean,
+        onChange: (Boolean) -> Unit,
+        onMove: (Int) -> Unit,
+    ) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(14), dp(6), dp(6), dp(6))
+        }
+        row.addView(
+            TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTextColor(labelColor())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                maxLines = 2
+            },
+        )
+
+        fun arrow(glyph: String, desc: String, delta: Int) {
+            row.addView(
+                TextView(this).apply {
+                    text = glyph
+                    textSize = 15f
+                    setTextColor(labelColor())
+                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    contentDescription = desc
+                    isClickable = true
+                    setOnClickListener { onMove(delta) }
+                },
+            )
+        }
+        arrow("↑", getString(R.string.desc_move_up), -1)
+        arrow("↓", getString(R.string.desc_move_down), +1)
+
+        val toggle = SwitchCompat(this).apply {
+            isChecked = checked
+            setPadding(dp(10), 0, dp(4), 0)
+            trackTintList = android.content.res.ColorStateList(
+                arrayOf(
+                    intArrayOf(android.R.attr.state_checked),
+                    intArrayOf(),
+                ),
+                intArrayOf(
+                    color(R.color.switch_on),
+                    color(R.color.switch_off_light),
+                ),
+            )
+            thumbTintList = android.content.res.ColorStateList.valueOf(color(R.color.switch_thumb))
+            setOnCheckedChangeListener { _, value -> onChange(value) }
+        }
+        row.addView(toggle)
+
+        card.addView(row)
     }
 
     private fun buildShortcutsSection() {

@@ -77,7 +77,6 @@
     <string name="menu_style_title">মেনু স্টাইল</string>
     <string name="menu_style_full">ফুল স্ক্রিন</string>
     <string name="menu_style_compact">কম্প্যাক্ট প্যানেল</string>
-    <string name="switch_island_title">ডায়নামিক আইল্যান্ড</string>
     <string name="switch_shine_title">লাইভ শাইন</string>
     <string name="switch_idle_title">নিষ্ক্রিয় হলে ম্লান হোক</string>
     <string name="slider_idle_dim_title">ম্লানতার মাত্রা</string>
@@ -132,6 +131,12 @@
     <string name="action_copy">কপি</string>
     <string name="action_cut">কাটা</string>
     <string name="action_paste">পেস্ট</string>
+    <string name="action_torch">ফ্ল্যাশলাইট</string>
+
+    <string name="slider_brightness_title">উজ্জ্বলতা</string>
+    <string name="brightness_grant">অনুমতি দিতে ট্যাপ করুন</string>
+    <string name="desc_move_up">উপরে সরান</string>
+    <string name="desc_move_down">নিচে সরান</string>
 
     <string name="toast_muted">রিঙ্গার: ভাইব্রেট</string>
     <string name="toast_ringer_on">রিঙ্গার: নরমাল</string>
@@ -141,6 +146,10 @@
     <string name="toast_no_selection">আগে কিছু টেক্সট নির্বাচন করুন</string>
     <string name="toast_nothing_to_paste">পেস্ট করার কিছু নেই</string>
     <string name="toast_no_text_field">কোনো টেক্সট ফিল্ড ফোকাস নেই</string>
+    <string name="toast_torch_on">ফ্ল্যাশলাইট: চালু</string>
+    <string name="toast_torch_off">ফ্ল্যাশলাইট: বন্ধ</string>
+    <string name="toast_no_flash">কোনো ফ্ল্যাশলাইট নেই</string>
+    <string name="toast_torch_fail">ফ্ল্যাশলাইট পরিবর্তন করা যায়নি</string>
 
     <!-- About -->
     <string name="about_github">GitHub-এ স্টার দিন</string>

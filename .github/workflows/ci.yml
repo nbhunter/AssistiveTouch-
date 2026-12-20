@@ -42,9 +42,16 @@ jobs:
         run: |
           echo "==== compiler / gradle errors ===="
           grep -E "^e: |^FAILURE:|What went wrong|Caused by:" build-output.log | head -60 || true
-          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          # Prefer real causes: kotlin errors → Gradle 'What went wrong' → FAILURE line.
+          ERR_LINE=$(grep -m1 -E "^e: |error: " build-output.log | tr '\n' ' ' | cut -c1-600)
+          if [ -z "$ERR_LINE" ]; then
+            ERR_LINE=$(awk '/What went wrong:/{f=1} f{print} /^\* Try:/{exit}' build-output.log | head -15 | tr '\n' ' ' | cut -c1-900)
+          fi
+          if [ -z "$ERR_LINE" ]; then
+            ERR_LINE=$(grep -m1 "FAILURE:" build-output.log | cut -c1-300)
+          fi
           echo "::error title=Gradle build failed::${ERR_LINE:-see the job log}"
-          # Post ALL compiler errors + log tail as a PR comment when from a PR.
+          # Post ALL compiler errors + gradle cause + log tail as a PR comment.
           if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.event.pull_request.number }}" ]; then
             {
               echo "### ❌ CI build failed"
@@ -53,6 +60,13 @@ jobs:
               echo ""
               echo '```'
               grep -E "^e: " build-output.log || echo "(no kotlin errors matched)"
+              echo '```'
+              echo "</details>"
+              echo ""
+              echo "<details><summary>Gradle error</summary>"
+              echo ""
+              echo '```'
+              awk '/What went wrong:/{f=1} f{print} /^\* Try:/{exit}' build-output.log | head -20 || true
               echo '```'
               echo "</details>"
               echo ""

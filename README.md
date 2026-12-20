@@ -30,7 +30,9 @@
 | 🌗 **Idle Opacity** | The orb dims itself after 3 s of inactivity and wakes up on the next touch (iOS behavior, level adjustable). |
 | 🎨 **Themes & shine** | Classic Glass / Neon Glow / Minimal orb styles, 6 accent colors, and a live rotating Liquid Glass shine. |
 | 📱 **Full-screen menu** | One tap opens a full-screen glass page with a large icon grid (or keep the compact panel — your choice). |
-| 🏝️ **Dynamic Island** | iPhone-style top pill with clock + battery, tap-to-expand quick actions and island-style action feedback. |
+| ↔️ **Custom menu order** | ↑/↓ arrows in *Actions* rearrange the menu like iOS *Customize Top Level Menu* — most-used first. |
+| 🔦 **Flashlight** | One-tap torch from the menu — no permission needed on modern Android. |
+| ☀️ **Brightness slider** | Device brightness from *General* (one-time special grant, then drag). |
 | ⏰ **Scheduled hours** | Auto show/hide inside a daily window (e.g. 08:00–22:00) — plus landscape auto-hide and a per-app hide list. |
 | 💾 **Backup & restore** | Export and re-import every setting as a JSON file with two taps. |
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
@@ -49,6 +51,21 @@
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
 
+## 🆕 What's new in v1.5.0
+
+- 🗑️ **Dynamic Island removed** — Android's status bar sits above app
+  overlays, so the pill was unreliable across devices. The orb keeps the
+  spotlight.
+- 🔦 **Flashlight** — new menu action; `setTorchMode()` needs **no
+  permission** on modern Android, so it just works (turns off with the
+  service).
+- ↔️ **Reorder the menu** — ↑/↓ arrows on every action in *Actions* rearrange
+  the menu exactly like iOS *Customize Top Level Menu* (order is saved and
+  backed up).
+- ☀️ **Brightness slider** — control device brightness from *General*; one
+  special "modify system settings" grant (a single toggle in the system
+  page), then drag freely.
+
 ## 🆕 What's new in v1.4.0
 
 - 📱 **Full-screen menu** — tapping the orb now opens a full-screen Liquid
@@ -58,6 +75,8 @@
   live **time + battery**: tap to expand into a card with a big clock, date
   and **3 quick actions**; every menu action confirms itself with an
   island-style icon flash. Toggle under *Appearance*.
+  *(Removed in v1.5.0 — Android status bars sit above app overlays, making
+  the pill unreliable across devices.)*
 
 ## 🆕 What's new in v1.3.0
 

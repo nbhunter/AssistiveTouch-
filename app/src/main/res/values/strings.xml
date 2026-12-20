@@ -76,7 +76,6 @@
     <string name="menu_style_title">Menu style</string>
     <string name="menu_style_full">Full screen</string>
     <string name="menu_style_compact">Compact panel</string>
-    <string name="switch_island_title">Dynamic Island</string>
     <string name="switch_shine_title">Live shine</string>
     <string name="switch_idle_title">Fade when idle</string>
     <string name="slider_idle_dim_title">Idle dim level</string>
@@ -131,6 +130,12 @@
     <string name="action_copy">Copy</string>
     <string name="action_cut">Cut</string>
     <string name="action_paste">Paste</string>
+    <string name="action_torch">Flashlight</string>
+
+    <string name="slider_brightness_title">Brightness</string>
+    <string name="brightness_grant">Tap to grant</string>
+    <string name="desc_move_up">Move up</string>
+    <string name="desc_move_down">Move down</string>
 
     <string name="toast_muted">Ringer: vibrate</string>
     <string name="toast_ringer_on">Ringer: normal</string>
@@ -140,6 +145,10 @@
     <string name="toast_no_selection">Select some text first</string>
     <string name="toast_nothing_to_paste">Nothing to paste</string>
     <string name="toast_no_text_field">No text field focused</string>
+    <string name="toast_torch_on">Flashlight: on</string>
+    <string name="toast_torch_off">Flashlight: off</string>
+    <string name="toast_no_flash">No flashlight found</string>
+    <string name="toast_torch_fail">Couldn\'t change flashlight</string>
 
     <!-- About -->
     <string name="about_github">Star on GitHub</string>
