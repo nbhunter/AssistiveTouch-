@@ -65,5 +65,6 @@ object KeepAlive {
         if (!store.enabled) return
         if (!Settings.canDrawOverlays(context)) return
         AssistiveTouchService.start(context)
+        ScheduleManager.scheduleNext(context)
     }
 }

@@ -63,6 +63,74 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(KEY_LONG_PRESS, GESTURE_NONE) ?: GESTURE_NONE
         set(value) = prefs.edit().putString(KEY_LONG_PRESS, value).apply()
 
+    /** Timing of the orb gestures (iOS exposes both). */
+    var longPressMs: Int
+        get() = prefs.getInt(KEY_LONG_PRESS_MS, DEFAULT_LONG_PRESS_MS).coerceIn(200, 2000)
+        set(value) = prefs.edit().putInt(KEY_LONG_PRESS_MS, value).apply()
+
+    var doubleTapMs: Int
+        get() = prefs.getInt(KEY_DOUBLE_TAP_MS, DEFAULT_DOUBLE_TAP_MS).coerceIn(150, 800)
+        set(value) = prefs.edit().putInt(KEY_DOUBLE_TAP_MS, value).apply()
+
+    // ------------------------------------------------------------ appearance
+
+    /** 0 = Classic Glass, 1 = Neon Glow, 2 = Minimal. */
+    var orbStyle: Int
+        get() = prefs.getInt(KEY_ORB_STYLE, 0).coerceIn(0, 2)
+        set(value) = prefs.edit().putInt(KEY_ORB_STYLE, value).apply()
+
+    /** Index into the accent palette (see [ACCENT_COLORS]). */
+    var accentIndex: Int
+        get() = prefs.getInt(KEY_ACCENT, 0).coerceIn(0, ACCENT_COLORS.size - 1)
+        set(value) = prefs.edit().putInt(KEY_ACCENT, value).apply()
+
+    /** Rotating specular highlight (iOS 26 dynamic light). */
+    var shineEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SHINE, true)
+        set(value) = prefs.edit().putBoolean(KEY_SHINE, value).apply()
+
+    /** iOS "Idle Opacity": fade the orb after a moment of inactivity. */
+    var idleFadeEnabled: Boolean
+        get() = prefs.getBoolean(KEY_IDLE_FADE, true)
+        set(value) = prefs.edit().putBoolean(KEY_IDLE_FADE, value).apply()
+
+    /** How far the orb dims while idle, in percent (lower = dimmer). */
+    var idleDim: Int
+        get() = prefs.getInt(KEY_IDLE_DIM, DEFAULT_IDLE_DIM).coerceIn(20, 90)
+        set(value) = prefs.edit().putInt(KEY_IDLE_DIM, value).apply()
+
+    // ------------------------------------------------------------ schedule
+
+    var scheduleEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SCHEDULE_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SCHEDULE_ENABLED, value).apply()
+
+    /** Minutes since midnight. */
+    var scheduleStart: Int
+        get() = prefs.getInt(KEY_SCHEDULE_START, DEFAULT_SCHEDULE_START).coerceIn(0, 1439)
+        set(value) = prefs.edit().putInt(KEY_SCHEDULE_START, value).apply()
+
+    var scheduleEnd: Int
+        get() = prefs.getInt(KEY_SCHEDULE_END, DEFAULT_SCHEDULE_END).coerceIn(0, 1439)
+        set(value) = prefs.edit().putInt(KEY_SCHEDULE_END, value).apply()
+
+    // ------------------------------------------------------------ visibility
+
+    var hideLandscape: Boolean
+        get() = prefs.getBoolean(KEY_HIDE_LANDSCAPE, false)
+        set(value) = prefs.edit().putBoolean(KEY_HIDE_LANDSCAPE, value).apply()
+
+    /** Packages where the orb must stay hidden (games, players, …). */
+    fun hiddenApps(): List<String> =
+        prefs.getString(KEY_HIDDEN_APPS, "")
+            ?.split(",")
+            ?.filter { it.isNotBlank() }
+            ?: emptyList()
+
+    fun setHiddenApps(packages: List<String>) {
+        prefs.edit().putString(KEY_HIDDEN_APPS, packages.joinToString(",")).apply()
+    }
+
     /** Ordered package names of app shortcuts shown in the menu. */
     fun appShortcuts(): List<String> =
         prefs.getString(KEY_SHORTCUTS, "")
@@ -105,6 +173,82 @@ class SettingsStore(context: Context) {
     fun enabledActions(): List<ActionItem> =
         ActionItem.all.filter { enabledActionIds().contains(it.id) }
 
+    // ------------------------------------------------------------ backup
+
+    /** Serialize every preference to JSON for the export feature. */
+    fun toJson(): org.json.JSONObject = org.json.JSONObject().apply {
+        put("version", 1)
+        put(KEY_ENABLED, enabled)
+        put(KEY_SIZE, buttonSizeDp)
+        put(KEY_OPACITY, opacity)
+        put(KEY_HAPTICS, haptics)
+        put(KEY_AUTO_START, autoStart)
+        put(KEY_DOUBLE_TAP, doubleTapAction)
+        put(KEY_LONG_PRESS, longPressAction)
+        put(KEY_LONG_PRESS_MS, longPressMs)
+        put(KEY_DOUBLE_TAP_MS, doubleTapMs)
+        put(KEY_ORB_STYLE, orbStyle)
+        put(KEY_ACCENT, accentIndex)
+        put(KEY_SHINE, shineEnabled)
+        put(KEY_IDLE_FADE, idleFadeEnabled)
+        put(KEY_IDLE_DIM, idleDim)
+        put(KEY_SCHEDULE_ENABLED, scheduleEnabled)
+        put(KEY_SCHEDULE_START, scheduleStart)
+        put(KEY_SCHEDULE_END, scheduleEnd)
+        put(KEY_HIDE_LANDSCAPE, hideLandscape)
+        put(KEY_ACTIONS, org.json.JSONArray(enabledActionIds()))
+        put(KEY_SHORTCUTS, org.json.JSONArray(appShortcuts()))
+        put(KEY_HIDDEN_APPS, org.json.JSONArray(hiddenApps()))
+    }
+
+    /**
+     * Apply a previously exported JSON blob. Unknown/missing keys keep their
+     * current values, so older backups still import cleanly.
+     */
+    fun applyJson(json: org.json.JSONObject): Boolean = try {
+        val editor = prefs.edit()
+        if (json.has(KEY_ENABLED)) editor.putBoolean(KEY_ENABLED, json.getBoolean(KEY_ENABLED))
+        if (json.has(KEY_SIZE)) editor.putInt(KEY_SIZE, json.getInt(KEY_SIZE).coerceIn(MIN_SIZE_DP, MAX_SIZE_DP))
+        if (json.has(KEY_OPACITY)) editor.putInt(KEY_OPACITY, json.getInt(KEY_OPACITY).coerceIn(MIN_OPACITY, MAX_OPACITY))
+        if (json.has(KEY_HAPTICS)) editor.putBoolean(KEY_HAPTICS, json.getBoolean(KEY_HAPTICS))
+        if (json.has(KEY_AUTO_START)) editor.putBoolean(KEY_AUTO_START, json.getBoolean(KEY_AUTO_START))
+        if (json.has(KEY_DOUBLE_TAP)) editor.putString(KEY_DOUBLE_TAP, json.getString(KEY_DOUBLE_TAP))
+        if (json.has(KEY_LONG_PRESS)) editor.putString(KEY_LONG_PRESS, json.getString(KEY_LONG_PRESS))
+        if (json.has(KEY_LONG_PRESS_MS)) editor.putInt(KEY_LONG_PRESS_MS, json.getInt(KEY_LONG_PRESS_MS))
+        if (json.has(KEY_DOUBLE_TAP_MS)) editor.putInt(KEY_DOUBLE_TAP_MS, json.getInt(KEY_DOUBLE_TAP_MS))
+        if (json.has(KEY_ORB_STYLE)) editor.putInt(KEY_ORB_STYLE, json.getInt(KEY_ORB_STYLE).coerceIn(0, 2))
+        if (json.has(KEY_ACCENT)) editor.putInt(KEY_ACCENT, json.getInt(KEY_ACCENT).coerceIn(0, ACCENT_COLORS.size - 1))
+        if (json.has(KEY_SHINE)) editor.putBoolean(KEY_SHINE, json.getBoolean(KEY_SHINE))
+        if (json.has(KEY_IDLE_FADE)) editor.putBoolean(KEY_IDLE_FADE, json.getBoolean(KEY_IDLE_FADE))
+        if (json.has(KEY_IDLE_DIM)) editor.putInt(KEY_IDLE_DIM, json.getInt(KEY_IDLE_DIM))
+        if (json.has(KEY_SCHEDULE_ENABLED)) editor.putBoolean(KEY_SCHEDULE_ENABLED, json.getBoolean(KEY_SCHEDULE_ENABLED))
+        if (json.has(KEY_SCHEDULE_START)) editor.putInt(KEY_SCHEDULE_START, json.getInt(KEY_SCHEDULE_START))
+        if (json.has(KEY_SCHEDULE_END)) editor.putInt(KEY_SCHEDULE_END, json.getInt(KEY_SCHEDULE_END))
+        if (json.has(KEY_HIDE_LANDSCAPE)) editor.putBoolean(KEY_HIDE_LANDSCAPE, json.getBoolean(KEY_HIDE_LANDSCAPE))
+        if (json.has(KEY_ACTIONS)) {
+            val arr = json.getJSONArray(KEY_ACTIONS)
+            val set = HashSet<String>()
+            for (i in 0 until arr.length()) set.add(arr.getString(i))
+            editor.putStringSet(KEY_ACTIONS, set)
+        }
+        if (json.has(KEY_SHORTCUTS)) {
+            val arr = json.getJSONArray(KEY_SHORTCUTS)
+            val list = ArrayList<String>()
+            for (i in 0 until arr.length()) list.add(arr.getString(i))
+            editor.putString(KEY_SHORTCUTS, list.joinToString(","))
+        }
+        if (json.has(KEY_HIDDEN_APPS)) {
+            val arr = json.getJSONArray(KEY_HIDDEN_APPS)
+            val list = ArrayList<String>()
+            for (i in 0 until arr.length()) list.add(arr.getString(i))
+            editor.putString(KEY_HIDDEN_APPS, list.joinToString(","))
+        }
+        editor.commit()
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
     fun saveButtonPosition(x: Int, y: Int) {
         prefs.edit().putInt(KEY_POS_X, x).putInt(KEY_POS_Y, y).apply()
     }
@@ -122,12 +266,46 @@ class SettingsStore(context: Context) {
         private const val KEY_ACTIONS = "enabled_actions"
         private const val KEY_DOUBLE_TAP = "gesture_double_tap"
         private const val KEY_LONG_PRESS = "gesture_long_press"
+        private const val KEY_LONG_PRESS_MS = "gesture_long_press_ms"
+        private const val KEY_DOUBLE_TAP_MS = "gesture_double_tap_ms"
+        private const val KEY_ORB_STYLE = "orb_style"
+        private const val KEY_ACCENT = "orb_accent"
+        private const val KEY_SHINE = "orb_shine"
+        private const val KEY_IDLE_FADE = "idle_fade"
+        private const val KEY_IDLE_DIM = "idle_dim"
+        private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
+        private const val KEY_SCHEDULE_START = "schedule_start"
+        private const val KEY_SCHEDULE_END = "schedule_end"
+        private const val KEY_HIDE_LANDSCAPE = "hide_landscape"
+        private const val KEY_HIDDEN_APPS = "hidden_apps"
         private const val KEY_SHORTCUTS = "app_shortcuts"
 
         /** Sentinel id meaning "gesture disabled". */
         const val GESTURE_NONE = "none"
 
         const val MAX_APP_SHORTCUTS = 4
+        const val MAX_HIDDEN_APPS = 20
+
+        const val DEFAULT_LONG_PRESS_MS = 500
+        const val DEFAULT_DOUBLE_TAP_MS = 330
+        const val DEFAULT_IDLE_DIM = 40
+        const val DEFAULT_SCHEDULE_START = 8 * 60
+        const val DEFAULT_SCHEDULE_END = 22 * 60
+
+        /** Orb style ids. */
+        const val STYLE_CLASSIC = 0
+        const val STYLE_NEON = 1
+        const val STYLE_MINIMAL = 2
+
+        /** Accent palette (ARGB). */
+        val ACCENT_COLORS = intArrayOf(
+            0xFF0A84FF.toInt(), // blue
+            0xFFBF5AF2.toInt(), // purple
+            0xFFFF375F.toInt(), // pink
+            0xFF30D158.toInt(), // green
+            0xFFFF9F0A.toInt(), // orange
+            0xFFFFFFFF.toInt(), // white
+        )
 
         const val MIN_SIZE_DP = 44
         const val MAX_SIZE_DP = 80

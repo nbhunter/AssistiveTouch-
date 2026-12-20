@@ -88,6 +88,10 @@ class AssistiveTouchRoot(
     private var lastTapAt = 0L
     private var longPressFired = false
 
+    // iOS "Idle Opacity": fade the orb after a moment without interaction.
+    private var lastActiveAt = SystemClock.uptimeMillis()
+    private var idleCheck: Runnable? = null
+
     private val scrimPaint = PaintFlagsWorkaround()
 
     init {
@@ -114,6 +118,8 @@ class AssistiveTouchRoot(
         panelView.layoutParams = LayoutParams(w, h, Gravity.TOP or Gravity.START)
         clampButton()
         positionChildren()
+        buttonView.syncShine()
+        noteInteraction()
     }
 
     /** Seed the orb position once the window exists (service computes it). */
@@ -169,9 +175,27 @@ class AssistiveTouchRoot(
         panelView.visibility = if (p > 0.001f) View.VISIBLE else View.INVISIBLE
         panelView.setProgress(p)
         val fade = (p * 1.6f).coerceIn(0f, 1f)
-        buttonView.alpha = 1f - fade
+        val idle = if (idleDimmed()) store.idleDim / 100f else 1f
+        buttonView.alpha = (1f - fade) * idle
         buttonView.scaleX = 1f - 0.12f * fade
         buttonView.scaleY = 1f - 0.12f * fade
+    }
+
+    private fun idleDimmed(): Boolean =
+        store.idleFadeEnabled && (SystemClock.uptimeMillis() - lastActiveAt >= IDLE_DELAY_MS)
+
+    /** Reset the idle timer and re-evaluate the fade immediately. */
+    private fun noteInteraction() {
+        lastActiveAt = SystemClock.uptimeMillis()
+        idleCheck?.let { tapHandler.removeCallbacks(it) }
+        val check = Runnable {
+            idleCheck = null
+            updateVisuals()
+            invalidate()
+        }
+        idleCheck = check
+        tapHandler.postDelayed(check, IDLE_DELAY_MS)
+        updateVisuals()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -203,6 +227,7 @@ class AssistiveTouchRoot(
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (expanded) {
+                    noteInteraction()
                     pressedItem = panelView.itemAt(
                         ev.x - panelView.translationX,
                         ev.y - panelView.translationY,
@@ -220,6 +245,7 @@ class AssistiveTouchRoot(
                     downRawY = ev.rawY
                     downBtnX = btnX
                     downBtnY = btnY
+                    noteInteraction()
                     buttonView.setPressVisual(true)
                     // A second quick tap cancels the pending single-tap action
                     // so it can be promoted to a double-tap instead.
@@ -399,7 +425,7 @@ class AssistiveTouchRoot(
             return
         }
         val now = SystemClock.uptimeMillis()
-        if (now - lastTapAt < DOUBLE_TAP_WINDOW_MS) {
+        if (now - lastTapAt < store.doubleTapMs) {
             pendingSingleTap?.let { tapHandler.removeCallbacks(it) }
             pendingSingleTap = null
             lastTapAt = 0L
@@ -426,7 +452,7 @@ class AssistiveTouchRoot(
             }
         }
         longPressRunnable = runnable
-        tapHandler.postDelayed(runnable, LONG_PRESS_MS)
+        tapHandler.postDelayed(runnable, store.longPressMs.toLong())
     }
 
     private fun cancelLongPressTimer() {
@@ -446,6 +472,7 @@ class AssistiveTouchRoot(
         tapHandler.removeCallbacksAndMessages(null)
         longPressRunnable = null
         pendingSingleTap = null
+        idleCheck = null
         animator?.cancel()
         super.onDetachedFromWindow()
     }
@@ -455,10 +482,9 @@ class AssistiveTouchRoot(
     companion object {
         const val WINDOW_PAD_DP = 16
         private const val SCRIM_ALPHA = 0.32f
-        private const val LONG_PRESS_MS = 500L
-        private const val DOUBLE_TAP_WINDOW_MS = 330L
         private const val SINGLE_TAP_DELAY_MS = 280L
         private const val GESTURE_HAPTIC_MS = 25L
+        private const val IDLE_DELAY_MS = 3000L
     }
 }
 

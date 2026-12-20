@@ -18,6 +18,9 @@
     <!-- Haptic feedback on taps -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Ringer mode toggle (Mute action) — normal permission, auto-granted -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
     <!-- Keep-alive alarm (inexact, no special permission needed) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 

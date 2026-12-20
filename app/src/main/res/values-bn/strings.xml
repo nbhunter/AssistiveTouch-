@@ -19,9 +19,13 @@
     <!-- Settings screen -->
     <string name="settings_section_status">সেটআপ</string>
     <string name="settings_section_general">সাধারণ</string>
+    <string name="settings_section_appearance">চেহারা</string>
+    <string name="settings_section_schedule">সময়সূচি</string>
+    <string name="settings_section_visibility">প্রদর্শন</string>
     <string name="settings_section_gestures">জেসচার</string>
     <string name="settings_section_actions">অ্যাকশন</string>
     <string name="settings_section_shortcuts">শর্টকাট</string>
+    <string name="settings_section_data">ডেটা</string>
     <string name="settings_section_about">সম্পর্কে</string>
 
     <string name="status_overlay_title">ফ্লোটিং বাটন</string>
@@ -54,6 +58,44 @@
     <string name="gesture_double_tap">ডাবল ট্যাপ</string>
     <string name="gesture_long_press">লং প্রেস</string>
     <string name="gesture_none">বন্ধ</string>
+    <string name="gesture_window">ডাবল ট্যাপ উইন্ডো</string>
+    <string name="gesture_duration">লং প্রেস সময়</string>
+    <string name="value_ms">%1$d মিলিসেকেন্ড</string>
+
+    <!-- Appearance -->
+    <string name="orb_style_title">ওর্ব স্টাইল</string>
+    <string name="orb_style_classic">ক্লাসিক গ্লাস</string>
+    <string name="orb_style_neon">নিয়ন গ্লো</string>
+    <string name="orb_style_minimal">মিনিমাল</string>
+    <string name="accent_title">অ্যাকসেন্ট রঙ</string>
+    <string name="accent_blue">নীল</string>
+    <string name="accent_purple">বেগুনি</string>
+    <string name="accent_pink">গোলাপি</string>
+    <string name="accent_green">সবুজ</string>
+    <string name="accent_orange">কমলা</string>
+    <string name="accent_white">সাদা</string>
+    <string name="switch_shine_title">লাইভ শাইন</string>
+    <string name="switch_idle_title">নিষ্ক্রিয় হলে ম্লান হোক</string>
+    <string name="slider_idle_dim_title">ম্লানতার মাত্রা</string>
+
+    <!-- Schedule -->
+    <string name="switch_schedule_title">সময়সূচি অনুযায়ী</string>
+    <string name="schedule_from">থেকে</string>
+    <string name="schedule_to">পর্যন্ত</string>
+    <string name="schedule_window_label">%1$s – %2$s</string>
+
+    <!-- Visibility -->
+    <string name="switch_hide_landscape">ল্যান্ডস্কেপে লুকান</string>
+    <string name="hide_apps_title">নির্বাচিত অ্যাপে লুকান</string>
+    <string name="hide_apps_none">নেই</string>
+    <string name="hide_apps_count">%1$dটি অ্যাপ</string>
+
+    <!-- Backup -->
+    <string name="data_export">সেটিংস রপ্তানি</string>
+    <string name="data_import">সেটিংস আমদানি</string>
+    <string name="backup_exported">সেটিংস রপ্তানি হয়েছে</string>
+    <string name="backup_imported">সেটিংস আমদানি হয়েছে</string>
+    <string name="backup_failed">এই ফাইলটি পড়া যায়নি</string>
 
     <!-- App shortcuts -->
     <string name="shortcut_add">অ্যাপ শর্টকাট যোগ করুন…</string>
@@ -82,6 +124,10 @@
     <string name="action_screenshot">স্ক্রিনশট</string>
     <string name="action_volume_up">ভলিউম বাড়াও</string>
     <string name="action_volume_down">ভলিউম কমাও</string>
+    <string name="action_mute">মিউট</string>
+
+    <string name="toast_muted">রিঙ্গার: ভাইব্রেট</string>
+    <string name="toast_ringer_on">রিঙ্গার: নরমাল</string>
 
     <!-- About -->
     <string name="about_github">GitHub-এ স্টার দিন</string>

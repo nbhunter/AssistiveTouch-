@@ -26,7 +26,8 @@ enum class ActionItem(
     LOCK("lock", R.string.action_lock, R.drawable.ic_action_lock, minApi = 28),
     SCREENSHOT("screenshot", R.string.action_screenshot, R.drawable.ic_action_screenshot, minApi = 30),
     VOLUME_UP("volume_up", R.string.action_volume_up, R.drawable.ic_action_volume_up),
-    VOLUME_DOWN("volume_down", R.string.action_volume_down, R.drawable.ic_action_volume_down);
+    VOLUME_DOWN("volume_down", R.string.action_volume_down, R.drawable.ic_action_volume_down),
+    MUTE("mute", R.string.action_mute, R.drawable.ic_action_mute);
 
     companion object {
         val all: List<ActionItem> = values().toList()
