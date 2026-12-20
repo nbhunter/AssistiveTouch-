@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -64,7 +64,17 @@ jobs:
           fi
 
       - name: Build release APK
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee build-output.log
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          echo "==== last 100 lines of the build log ===="
+          tail -n 100 build-output.log || true
+          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:|Caused by:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          echo "::error title=Release build failed::${ERR_LINE:-see the job log}"
 
       - name: Package APK
         run: |
@@ -84,7 +94,7 @@ jobs:
           fi
 
       - name: Upload APK artifact (backup)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AssistiveTouch-release
           path: AssistiveTouch-*.apk

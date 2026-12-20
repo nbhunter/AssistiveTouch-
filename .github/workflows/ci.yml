@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   build:
     name: Build debug APK
@@ -14,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -27,10 +31,34 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build-output.log
+
+      - name: Report build failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "==== last 100 lines of the build log ===="
+          tail -n 100 build-output.log || true
+          # Surface the first real error as an annotation (readable via the API).
+          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:|Caused by:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          echo "::error title=Gradle build failed::${ERR_LINE:-see the job log}"
+          # Also post the tail as a PR comment when building from a PR.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.event.pull_request.number }}" ]; then
+            {
+              echo "### ❌ CI build failed"
+              echo ""
+              echo '```'
+              tail -n 150 build-output.log || echo "(build-output.log missing)"
+              echo '```'
+            } > failure.md
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file failure.md || true
+          fi
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: AssistiveTouch-debug
           path: app/build/outputs/apk/debug/*.apk
