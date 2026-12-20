@@ -46,6 +46,93 @@ object ActionExecutor {
                 context, AccessibilityNodeInfo.ACTION_PASTE,
                 R.string.toast_pasted, R.string.toast_nothing_to_paste,
             )
+            ActionItem.TORCH -> toggleTorch(context)
+        }
+    }
+
+    // ------------------------------------------------------------ flashlight
+
+    private var torchRegistered = false
+    private var torchCameraId: String? = null
+
+    @Volatile
+    private var torchOn = false
+
+    /**
+     * Register the system torch callback once (service start) so the toggle
+     * always knows the real state — other apps can flip the flashlight too.
+     *
+     * Research: `CameraManager.setTorchMode()` needs **no permission** on
+     * API 23+ (the FLASHLIGHT permission is unenforced; CAMERA is only for
+     * `openCamera`). Our minSdk is 26, so the torch is permission-free.
+     */
+    fun initTorch(context: Context) {
+        if (torchRegistered) return
+        try {
+            val cameraManager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+                ?: return
+            for (id in cameraManager.cameraIdList) {
+                val hasFlash = cameraManager.getCameraCharacteristics(id)
+                    .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) ?: false
+                if (hasFlash && torchCameraId == null) {
+                    torchCameraId = id
+                }
+            }
+            cameraManager.registerTorchCallback(
+                object : android.hardware.camera2.CameraManager.TorchCallback() {
+                    override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                        torchOn = enabled
+                    }
+
+                    override fun onTorchModeUnavailable(cameraId: String) {
+                        torchOn = false
+                    }
+                },
+                android.os.Handler(android.os.Looper.getMainLooper()),
+            )
+            torchRegistered = true
+        } catch (_: Throwable) {
+            torchRegistered = false
+        }
+    }
+
+    /** Toggle the flashlight. No permission required (see [initTorch]). */
+    private fun toggleTorch(context: Context): Boolean {
+        return try {
+            val cameraManager = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+                ?: return false
+            if (!torchRegistered) initTorch(context)
+            val id = torchCameraId
+                ?: cameraManager.cameraIdList.firstOrNull {
+                    cameraManager.getCameraCharacteristics(it)
+                        .get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                }
+            if (id == null) {
+                Ui.toast(context, R.string.toast_no_flash)
+                return false
+            }
+            torchCameraId = id
+            val target = !torchOn
+            cameraManager.setTorchMode(id, target)
+            torchOn = target // optimistic; the callback confirms
+            Ui.toast(context, if (target) R.string.toast_torch_on else R.string.toast_torch_off)
+            true
+        } catch (_: Throwable) {
+            Ui.toast(context, R.string.toast_torch_fail)
+            false
+        }
+    }
+
+    /** Turn the flashlight off when the service goes away (good citizenship). */
+    fun extinguishTorch(context: Context) {
+        try {
+            val id = torchCameraId ?: return
+            if (!torchOn) return
+            context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+                ?.setTorchMode(id, false)
+            torchOn = false
+        } catch (_: Throwable) {
+            // ignore
         }
     }
 

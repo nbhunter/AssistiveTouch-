@@ -104,11 +104,6 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(KEY_MENU_STYLE, STYLE_MENU_FULL).coerceIn(0, 1)
         set(value) = prefs.edit().putInt(KEY_MENU_STYLE, value).apply()
 
-    /** iPhone-style Dynamic Island pill at the top of the screen. */
-    var islandEnabled: Boolean
-        get() = prefs.getBoolean(KEY_ISLAND, true)
-        set(value) = prefs.edit().putBoolean(KEY_ISLAND, value).apply()
-
     // ------------------------------------------------------------ schedule
 
     var scheduleEnabled: Boolean
@@ -179,9 +174,30 @@ class SettingsStore(context: Context) {
 
     fun isActionEnabled(id: String): Boolean = enabledActionIds().contains(id)
 
-    /** Enabled actions in canonical (enum declaration) order. */
-    fun enabledActions(): List<ActionItem> =
-        ActionItem.all.filter { enabledActionIds().contains(it.id) }
+    /**
+     * User-defined display order of the menu actions (iOS "Customize Top
+     * Level Menu" drag-reorder). Unknown ids from older backups are dropped,
+     * new action ids are appended at the end.
+     */
+    fun menuOrder(): List<String> {
+        val saved = prefs.getString(KEY_MENU_ORDER, null)
+            ?: return ActionItem.all.map { it.id }
+        val ids = saved.split(",").filter { s -> s.isNotBlank() }.toMutableList()
+        ActionItem.all.forEach { item -> if (!ids.contains(item.id)) ids.add(item.id) }
+        return ids.filter { id -> ActionItem.all.any { it.id == id } }
+    }
+
+    fun setMenuOrder(order: List<String>) {
+        prefs.edit().putString(KEY_MENU_ORDER, order.joinToString(",")).apply()
+    }
+
+    /** Enabled actions, in the user's menu order. */
+    fun enabledActions(): List<ActionItem> {
+        val order = menuOrder()
+        return ActionItem.all
+            .filter { enabledActionIds().contains(it.id) }
+            .sortedBy { item -> order.indexOf(item.id).let { if (it < 0) Int.MAX_VALUE else it } }
+    }
 
     // ------------------------------------------------------------ backup
 
@@ -203,7 +219,7 @@ class SettingsStore(context: Context) {
         put(KEY_IDLE_FADE, idleFadeEnabled)
         put(KEY_IDLE_DIM, idleDim)
         put(KEY_MENU_STYLE, menuStyle)
-        put(KEY_ISLAND, islandEnabled)
+        put(KEY_MENU_ORDER, org.json.JSONArray(menuOrder()))
         put(KEY_SCHEDULE_ENABLED, scheduleEnabled)
         put(KEY_SCHEDULE_START, scheduleStart)
         put(KEY_SCHEDULE_END, scheduleEnd)
@@ -234,7 +250,12 @@ class SettingsStore(context: Context) {
         if (json.has(KEY_IDLE_FADE)) editor.putBoolean(KEY_IDLE_FADE, json.getBoolean(KEY_IDLE_FADE))
         if (json.has(KEY_IDLE_DIM)) editor.putInt(KEY_IDLE_DIM, json.getInt(KEY_IDLE_DIM))
         if (json.has(KEY_MENU_STYLE)) editor.putInt(KEY_MENU_STYLE, json.getInt(KEY_MENU_STYLE).coerceIn(0, 1))
-        if (json.has(KEY_ISLAND)) editor.putBoolean(KEY_ISLAND, json.getBoolean(KEY_ISLAND))
+        if (json.has(KEY_MENU_ORDER)) {
+            val arr = json.getJSONArray(KEY_MENU_ORDER)
+            val list = ArrayList<String>()
+            for (i in 0 until arr.length()) list.add(arr.getString(i))
+            editor.putString(KEY_MENU_ORDER, list.joinToString(","))
+        }
         if (json.has(KEY_SCHEDULE_ENABLED)) editor.putBoolean(KEY_SCHEDULE_ENABLED, json.getBoolean(KEY_SCHEDULE_ENABLED))
         if (json.has(KEY_SCHEDULE_START)) editor.putInt(KEY_SCHEDULE_START, json.getInt(KEY_SCHEDULE_START))
         if (json.has(KEY_SCHEDULE_END)) editor.putInt(KEY_SCHEDULE_END, json.getInt(KEY_SCHEDULE_END))
@@ -288,7 +309,7 @@ class SettingsStore(context: Context) {
         private const val KEY_IDLE_FADE = "idle_fade"
         private const val KEY_IDLE_DIM = "idle_dim"
         private const val KEY_MENU_STYLE = "menu_style"
-        private const val KEY_ISLAND = "island_enabled"
+        private const val KEY_MENU_ORDER = "menu_order"
         private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
         private const val KEY_SCHEDULE_START = "schedule_start"
         private const val KEY_SCHEDULE_END = "schedule_end"
