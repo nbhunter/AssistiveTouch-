@@ -18,6 +18,17 @@ if (envKeystorePath != null && !envKeystorePath.trim().isEmpty() && file(envKeys
 }
 def hasReleaseKeystore = releaseKeystoreFile != null
 
+// Ground truth for CI verification: which keystore did Gradle actually see?
+try {
+    def signingInfo = file("$buildDir/signing-info.txt")
+    signingInfo.parentFile.mkdirs()
+    signingInfo.text = "keystore=" + (releaseKeystoreFile != null ? releaseKeystoreFile.absolutePath : "DEBUG_FALLBACK") +
+            "\nenv=" + (envKeystorePath != null ? envKeystorePath : "<unset>") +
+            "\nhasReleaseKeystore=" + hasReleaseKeystore + "\n"
+} catch (ignored) {
+    // diagnostics only — never break the build over them
+}
+
 android {
     namespace 'com.assistivetouch.app'
     compileSdk 34
