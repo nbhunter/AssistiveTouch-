@@ -25,6 +25,11 @@ design — they protect nothing beyond consistency.
 | Key pass  | `assistivetouch` |
 | Subject   | CN=AssistiveTouch, O=AssistiveTouch, C=BD |
 | Valid until | 2056-12-12     |
+| SHA-256   | `E5:64:2D:8E:79:32:C9:AE:0D:EA:F0:CB:07:2C:DA:E2:FB:20:09:DC:EC:FD:C9:C9:B0:DB:B9:FC:F6:3B:3B:4F` |
+
+The release workflow extracts the signer certificate from every built APK and
+**fails the release** if it does not match the SHA-256 above (unless a custom
+keystore secret overrides signing).
 
 CI may still override everything with the `RELEASE_KEYSTORE_*` repository
 secrets; when they are absent the committed keystore is used automatically.
