@@ -27,7 +27,10 @@ enum class ActionItem(
     SCREENSHOT("screenshot", R.string.action_screenshot, R.drawable.ic_action_screenshot, minApi = 30),
     VOLUME_UP("volume_up", R.string.action_volume_up, R.drawable.ic_action_volume_up),
     VOLUME_DOWN("volume_down", R.string.action_volume_down, R.drawable.ic_action_volume_down),
-    MUTE("mute", R.string.action_mute, R.drawable.ic_action_mute);
+    MUTE("mute", R.string.action_mute, R.drawable.ic_action_mute),
+    COPY("copy", R.string.action_copy, R.drawable.ic_action_copy),
+    CUT("cut", R.string.action_cut, R.drawable.ic_action_cut),
+    PASTE("paste", R.string.action_paste, R.drawable.ic_action_paste);
 
     companion object {
         val all: List<ActionItem> = values().toList()

@@ -124,9 +124,18 @@
     <string name="action_volume_up">Volume Up</string>
     <string name="action_volume_down">Volume Down</string>
     <string name="action_mute">Mute</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_cut">Cut</string>
+    <string name="action_paste">Paste</string>
 
     <string name="toast_muted">Ringer: vibrate</string>
     <string name="toast_ringer_on">Ringer: normal</string>
+    <string name="toast_copied">Copied</string>
+    <string name="toast_cut">Cut</string>
+    <string name="toast_pasted">Pasted</string>
+    <string name="toast_no_selection">Select some text first</string>
+    <string name="toast_nothing_to_paste">Nothing to paste</string>
+    <string name="toast_no_text_field">No text field focused</string>
 
     <!-- About -->
     <string name="about_github">Star on GitHub</string>

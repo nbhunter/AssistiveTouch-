@@ -34,6 +34,7 @@
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
 | 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
+| ✂️ **Text actions** | Copy / Cut / Paste the text you're editing — straight from the orb, no tiny selection handles needed. |
 | 🟦 **Quick Settings tile** | Toggle the button straight from the status bar shade, like a first-class system control. |
 | 🔔 **Notification actions** | *Settings* and *Hide button* actions live in the persistent notification. |
 | 🔋 **Always alive** | Foreground service + `START_STICKY` + 15-min keep-alive alarm + swipe-away recovery + screen-on self-heal. |
@@ -45,6 +46,16 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.3.0
+
+- ✂️ **Text actions** — **Copy · Cut · Paste** right from the orb, acting on the
+  text field you're editing (the selection-toolbar editing, without chasing
+  tiny handles). Only accessibility *actions* are used — no text is ever read.
+- 🔑 **Updates install over each other** — releases now share one stable
+  signing key, so installing a new version **keeps your settings**; no more
+  uninstalling before every update. *(Coming from v1.2.0 or older? uninstall
+  once — old builds had a different key each time — then never again.)*
 
 ## 🆕 What's new in v1.2.0
 
@@ -88,6 +99,11 @@ cd AssistiveTouch-
 3. *(Recommended)* **Ignore battery optimization** + allow notifications, so no OEM can quietly kill it.
 
 That's it — after this the button starts itself on every boot.
+
+> **Updating:** from v1.3.0 on, new versions install directly over the old one
+> and **keep all your settings** — never uninstall first. If you're coming
+> from v1.2.0 or older, uninstall that build **once** (it was signed with a
+> different key each release), then updates are seamless forever after.
 
 ## 🔁 How it stays alive
 

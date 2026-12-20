@@ -3,12 +3,14 @@ name: Release APK
 # Push a version tag to publish a GitHub Release with a signed APK attached:
 #   git tag v1.0.0 && git push origin v1.0.0
 #
-# Optional repository secrets for a real release keystore:
+# Signing: releases use the COMMITTED stable keystore
+# (keystore/release-signing.p12) so every release has the same certificate and
+# updates install directly over previous releases — settings preserved.
+# Optional repository secrets still override it if ever needed:
 #   RELEASE_KEYSTORE_B64        base64 of your .jks file
 #   RELEASE_KEYSTORE_PASSWORD   store password
 #   RELEASE_KEY_ALIAS           key alias
 #   RELEASE_KEY_PASSWORD        key password (defaults to store password)
-# Without them the APK is signed with the debug key — still fully installable.
 
 on:
   push:
@@ -60,7 +62,11 @@ jobs:
             } >> "$GITHUB_ENV"
             echo "Release keystore configured."
           else
-            echo "No keystore secret found — APK will be signed with the debug key."
+            echo "RELEASE_KEYSTORE_FILE=$GITHUB_WORKSPACE/keystore/release-signing.p12" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYSTORE_PASSWORD=assistivetouch" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=assistivetouch" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=assistivetouch" >> "$GITHUB_ENV"
+            echo "Using committed stable keystore — every release signs identically."
           fi
 
       - name: Build release APK
