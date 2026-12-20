@@ -125,9 +125,18 @@
     <string name="action_volume_up">ভলিউম বাড়াও</string>
     <string name="action_volume_down">ভলিউম কমাও</string>
     <string name="action_mute">মিউট</string>
+    <string name="action_copy">কপি</string>
+    <string name="action_cut">কাটা</string>
+    <string name="action_paste">পেস্ট</string>
 
     <string name="toast_muted">রিঙ্গার: ভাইব্রেট</string>
     <string name="toast_ringer_on">রিঙ্গার: নরমাল</string>
+    <string name="toast_copied">কপি হয়েছে</string>
+    <string name="toast_cut">কাটা হয়েছে</string>
+    <string name="toast_pasted">পেস্ট হয়েছে</string>
+    <string name="toast_no_selection">আগে কিছু টেক্সট নির্বাচন করুন</string>
+    <string name="toast_nothing_to_paste">পেস্ট করার কিছু নেই</string>
+    <string name="toast_no_text_field">কোনো টেক্সট ফিল্ড ফোকাস নেই</string>
 
     <!-- About -->
     <string name="about_github">GitHub-এ স্টার দিন</string>

@@ -3,13 +3,20 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
-// Optional release signing: provide these env vars in CI to sign with a real
-// keystore (see .github/workflows/release.yml). Falls back to the debug key
-// so the APK is always installable.
-def releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_FILE")
-def hasReleaseKeystore = releaseKeystorePath != null &&
-        !releaseKeystorePath.trim().isEmpty() &&
-        file(releaseKeystorePath).exists()
+// Stable release signing: every release must share ONE certificate so updates
+// install over previous versions (settings preserved — no uninstall dance).
+// Priority: RELEASE_KEYSTORE_FILE env (CI secrets) → committed
+// keystore/release-signing.p12 → debug fallback (still installable).
+// See keystore/README.md for why the keystore is committed.
+def envKeystorePath = System.getenv("RELEASE_KEYSTORE_FILE")
+def repoKeystore = file("$rootDir/keystore/release-signing.p12")
+def releaseKeystoreFile = null
+if (envKeystorePath != null && !envKeystorePath.trim().isEmpty() && file(envKeystorePath).exists()) {
+    releaseKeystoreFile = file(envKeystorePath)
+} else if (repoKeystore.exists()) {
+    releaseKeystoreFile = repoKeystore
+}
+def hasReleaseKeystore = releaseKeystoreFile != null
 
 android {
     namespace 'com.assistivetouch.app'
@@ -19,8 +26,8 @@ android {
         applicationId "com.assistivetouch.app"
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName "1.2.0"
+        versionCode 4
+        versionName "1.3.0"
 
         vectorDrawables.useSupportLibrary true
     }
@@ -28,10 +35,10 @@ android {
     signingConfigs {
         if (hasReleaseKeystore) {
             release {
-                storeFile file(releaseKeystorePath)
-                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: ""
-                keyAlias System.getenv("RELEASE_KEY_ALIAS") ?: ""
-                keyPassword System.getenv("RELEASE_KEY_PASSWORD") ?: System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: ""
+                storeFile releaseKeystoreFile
+                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: "assistivetouch"
+                keyAlias System.getenv("RELEASE_KEY_ALIAS") ?: "assistivetouch"
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD") ?: System.getenv("RELEASE_KEYSTORE_PASSWORD") ?: "assistivetouch"
             }
         }
     }

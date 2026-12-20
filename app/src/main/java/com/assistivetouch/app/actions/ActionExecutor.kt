@@ -6,6 +6,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
+import android.view.accessibility.AccessibilityNodeInfo
 import com.assistivetouch.app.R
 import com.assistivetouch.app.service.AssistiveAccessibilityService
 import com.assistivetouch.app.util.Ui
@@ -33,6 +34,49 @@ object ActionExecutor {
             ActionItem.VOLUME_UP -> volume(context, AudioManager.ADJUST_RAISE)
             ActionItem.VOLUME_DOWN -> volume(context, AudioManager.ADJUST_LOWER)
             ActionItem.MUTE -> toggleMute(context)
+            ActionItem.COPY -> textAction(
+                context, AccessibilityNodeInfo.ACTION_COPY,
+                R.string.toast_copied, R.string.toast_no_selection,
+            )
+            ActionItem.CUT -> textAction(
+                context, AccessibilityNodeInfo.ACTION_CUT,
+                R.string.toast_cut, R.string.toast_no_selection,
+            )
+            ActionItem.PASTE -> textAction(
+                context, AccessibilityNodeInfo.ACTION_PASTE,
+                R.string.toast_pasted, R.string.toast_nothing_to_paste,
+            )
+        }
+    }
+
+    /**
+     * Cut / copy / paste on the currently focused text field through the
+     * accessibility service — the same editing the selection toolbar offers,
+     * reachable from the orb without reaching for the tiny handles.
+     *
+     * Only node *actions* are used: no text or screen content is ever read
+     * (findFocus falls back to the active window when the service does not
+     * retrieve window content, which is exactly the field being edited).
+     */
+    private fun textAction(context: Context, action: Int, okRes: Int, failRes: Int): Boolean {
+        val service = AssistiveAccessibilityService.instance
+        if (service == null) {
+            Ui.toast(context, R.string.toast_accessibility_needed)
+            return false
+        }
+        return try {
+            val node = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+            if (node == null || !node.isEditable) {
+                Ui.toast(context, R.string.toast_no_text_field)
+                false
+            } else {
+                val ok = node.performAction(action)
+                Ui.toast(context, if (ok) okRes else failRes)
+                ok
+            }
+        } catch (_: Throwable) {
+            Ui.toast(context, R.string.toast_no_text_field)
+            false
         }
     }
 
