@@ -391,7 +391,7 @@ class AssistiveTouchService : android.app.Service() {
             PixelFormat.TRANSLUCENT,
         )
         p.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        p.y = Ui.dp(this, 4f)
+        p.y = Ui.dp(this, 4)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
                 p.layoutInDisplayCutoutMode =
