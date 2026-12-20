@@ -1,1 +1,127 @@
-# AssistiveTouch-
+<p align="center">
+  <img src="docs/overlay-mockup.png" alt="AssistiveTouch Liquid Glass floating button" width="320" />
+</p>
+
+<h1 align="center">AssistiveTouch</h1>
+
+<p align="center">
+  <b>The iPhone AssistiveTouch experience — rebuilt for Android in full Liquid Glass.</b><br/>
+  A floating glass orb that never dies: starts at boot, survives swipe-away, always one tap away.
+</p>
+
+<p align="center">
+  <a href="https://github.com/nbhunter/AssistiveTouch-/actions/workflows/ci.yml"><img src="https://github.com/nbhunter/AssistiveTouch-/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/nbhunter/AssistiveTouch-/releases/latest"><img src="https://img.shields.io/github/v/release/nbhunter/AssistiveTouch-" alt="Release" /></a>
+  <img src="https://img.shields.io/badge/API-26%2B-brightgreen" alt="Android API 26+" />
+  <img src="https://img.shields.io/badge/Kotlin-1.9.24-7F52FF" alt="Kotlin" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
+</p>
+
+---
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🫧 **Fully Liquid Glass UI** | Every surface — orb, menu, chips — is hand-painted glass: radial sheen, specular arcs, refractive borders, real cross-window blur on Android 12+. |
+| 📱 **100 % iOS design** | Iconic AssistiveTouch orb, dark frosted menu squircle, grouped inset settings with iOS toggles, sliders and checkmarks. |
+| 🎈 **Draggable floating button** | Grab the orb anywhere, fling it to either edge — it springs into place and remembers its position. |
+| 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
+| ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
+| 🔋 **Always alive** | Foreground service + `START_STICKY` + 15-min keep-alive alarm + swipe-away recovery. |
+| 🚀 **Boots itself** | `BOOT_COMPLETED` receiver restores the button the moment the phone turns on — nothing to do manually. |
+| 🌗 **Dark mode native** | Follows the system theme everywhere, including the overlay. |
+| 🔔 **Battery friendly** | Optional battery-optimization exemption prompt; no wakelocks, no polling loops. |
+
+<p align="center">
+  <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
+</p>
+
+## 📥 Download
+
+Grab the latest APK from the **[Releases](https://github.com/nbhunter/AssistiveTouch-/releases/latest)** page
+or build it yourself:
+
+```bash
+git clone https://github.com/nbhunter/AssistiveTouch-.git
+cd AssistiveTouch-
+./gradlew assembleDebug
+# → app/build/outputs/apk/debug/app-debug.apk
+```
+
+## 🛠️ One-time setup (3 taps)
+
+1. **Display over other apps** → allow the floating button.
+2. **Accessibility → AssistiveTouch actions** → enable, so Home / Back / Recents / Lock / Screenshot work.
+3. *(Recommended)* **Ignore battery optimization** + allow notifications, so no OEM can quietly kill it.
+
+That's it — after this the button starts itself on every boot.
+
+## 🔁 How it stays alive
+
+```
+BOOT_COMPLETED ─┐
+MY_PACKAGE_REPLACED ─┤
+15-min alarm ────────┼──► KeepAlive.ensureRunning() ──► AssistiveTouchService (FGS, START_STICKY)
+onTaskRemoved ───────┤        │
+app opened ──────────┘        └── respects: master switch + overlay permission
+```
+
+- **Foreground service** (`specialUse` type) with a low-priority silent notification.
+- **START_STICKY** restarts it after crashes / low-memory kills.
+- **Inexact repeating alarm** re-checks it every ~15 minutes while idle.
+- **Boot receiver** brings it back after reboots and app updates.
+
+## 🗂️ Project structure
+
+```
+app/src/main/java/com/assistivetouch/app/
+├── MainActivity.kt                 # iOS grouped settings screen
+├── SettingsStore.kt                # preferences (size, opacity, actions, position)
+├── actions/
+│   ├── ActionItem.kt               # menu actions (id, label, icon, min API)
+│   └── ActionExecutor.kt           # global actions, volume, settings deep-links
+├── overlay/
+│   ├── AssistiveTouchRoot.kt       # touch, drag, expand/collapse state machine
+│   ├── LiquidGlass.kt              # canvas painters for the glass surfaces
+│   ├── GlassButtonView.kt          # the floating orb
+│   └── MenuPanelView.kt            # frosted menu grid with staggered pop-in
+├── service/
+│   ├── AssistiveTouchService.kt    # foreground service + window management
+│   └── AssistiveAccessibilityService.kt
+└── receiver/
+    ├── BootReceiver.kt             # auto-start on boot / update
+    └── KeepAliveReceiver.kt        # periodic liveness check
+```
+
+## 🚀 Releasing an APK (GitHub Actions)
+
+CI builds a debug APK on every push to `main`. To publish a release:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The **Release APK** workflow then:
+
+1. builds `assembleRelease` on JDK 17,
+2. signs it — with your keystore if the optional repository secrets
+   (`RELEASE_KEYSTORE_B64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
+   `RELEASE_KEY_PASSWORD`) are set, otherwise with the debug key,
+3. publishes a GitHub Release with `AssistiveTouch-v1.0.0.apk` attached.
+
+## 🤝 Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) — design-first PRs that keep the
+keep-alive guarantees intact are especially welcome.
+
+## 📄 License
+
+[MIT](LICENSE) © AssistiveTouch- contributors
+
+---
+
+<p align="center">
+  Made with ❤️ for Android · Inspired by iOS
+</p>
