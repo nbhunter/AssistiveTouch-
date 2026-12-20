@@ -24,6 +24,12 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
     var items: List<MenuEntry> = emptyList()
         private set
 
+    /** Full-screen page mode: the panel fills the screen (inset a little). */
+    var fullMode = false
+        private set
+    private var fullW = 0
+    private var fullH = 0
+
     private var cellRects: List<RectF> = emptyList()
     private var iconDrawables: List<Drawable> = emptyList()
     private var progress = 0f
@@ -31,9 +37,9 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
     private val density = resources.displayMetrics.density
 
     private val padPx = dp(PAD_DP)
-    private val cellW = dp(CELL_W_DP)
-    private val cellH = dp(CELL_H_DP)
-    private val chipR = dp(CHIP_DP) / 2f
+    private var cellW = dp(CELL_W_DP)
+    private var cellH = dp(CELL_H_DP)
+    private var chipR = dp(CHIP_DP) / 2f
     private val gapX = dp(GAP_X_DP)
     private val gapY = dp(GAP_Y_DP)
     private val radiusPx = dp(PANEL_RADIUS_DP)
@@ -64,13 +70,32 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
         items.isEmpty() -> 1
         items.size == 1 -> 1
         items.size == 2 -> 2
+        fullMode && items.size > 9 -> 4
         else -> 3
     }
 
     private fun rowCount(): Int = maxOf(1, ceil(items.size / columnCount().toFloat()).toInt())
 
+    /**
+     * Switch between the full-screen page and the compact floating panel.
+     * [screenW]/[screenH] are the real screen size; until they are known the
+     * panel keeps its compact size.
+     */
+    fun setFullMode(full: Boolean, screenW: Int, screenH: Int) {
+        val inset = if (full) dp(FULL_INSET_DP).toInt() else 0
+        val w = if (full && screenW > 0) screenW - inset * 2 else 0
+        val h = if (full && screenH > 0) screenH - inset * 2 else 0
+        if (fullMode == full && w == fullW && h == fullH) return
+        fullMode = full
+        fullW = w
+        fullH = h
+        rebuildLayout()
+        requestLayout()
+    }
+
     /** Panel size in px for the current item list. */
     fun desiredSize(): Pair<Int, Int> {
+        if (fullMode && fullW > 0) return fullW to fullH
         val cols = columnCount()
         val rows = rowCount()
         val w = (padPx * 2 + cols * cellW + (cols - 1) * gapX).toInt()
@@ -95,12 +120,29 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
 
     private fun rebuildLayout() {
         val cols = columnCount()
+        if (fullMode && fullW > 0) {
+            // Full-screen page: wider grid with proportionally larger chips,
+            // centred in the page.
+            val avail = fullW - padPx * 2 - (cols - 1) * gapX
+            cellW = minOf(dp(MAX_CELL_W_DP), avail / cols)
+            cellH = cellW * 1.15f
+            chipR = minOf(dp(MAX_CHIP_DP), cellW * 0.62f) / 2f
+        } else {
+            cellW = dp(CELL_W_DP)
+            cellH = dp(CELL_H_DP)
+            chipR = dp(CHIP_DP) / 2f
+        }
+        val rows = rowCount()
+        val contentW = cols * cellW + (cols - 1) * gapX
+        val contentH = rows * cellH + (rows - 1) * gapY
+        val originX = if (fullMode && fullW > 0) (fullW - contentW) / 2f else padPx
+        val originY = if (fullMode && fullH > 0) (fullH - contentH) / 2f else padPx
         cellRects = items.mapIndexed { i, _ ->
             val col = i % cols
             val row = i / cols
-            val left = padPx + col * (cellW + gapX)
-            val top = padPx + row * (cellH + gapY)
-            RectF(left.toFloat(), top.toFloat(), (left + cellW).toFloat(), (top + cellH).toFloat())
+            val left = originX + col * (cellW + gapX)
+            val top = originY + row * (cellH + gapY)
+            RectF(left, top, left + cellW, top + cellH)
         }
         iconDrawables = items.map { entry ->
             val icon = entry.loadIcon(context)?.mutate()
@@ -190,5 +232,10 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
         private const val PANEL_RADIUS_DP = 40f
         private const val ICON_DP = 24f
         private const val LABEL_SP = 10.5f
+
+        // Full-screen page tuning.
+        private const val FULL_INSET_DP = 14f
+        private const val MAX_CELL_W_DP = 96f
+        private const val MAX_CHIP_DP = 58f
     }
 }

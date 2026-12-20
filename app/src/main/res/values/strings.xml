@@ -73,6 +73,10 @@
     <string name="accent_green">Green</string>
     <string name="accent_orange">Orange</string>
     <string name="accent_white">White</string>
+    <string name="menu_style_title">Menu style</string>
+    <string name="menu_style_full">Full screen</string>
+    <string name="menu_style_compact">Compact panel</string>
+    <string name="switch_island_title">Dynamic Island</string>
     <string name="switch_shine_title">Live shine</string>
     <string name="switch_idle_title">Fade when idle</string>
     <string name="slider_idle_dim_title">Idle dim level</string>

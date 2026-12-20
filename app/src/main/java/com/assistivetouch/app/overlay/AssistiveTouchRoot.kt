@@ -44,9 +44,9 @@ class AssistiveTouchRoot(
 
     /** Real screen size in px (kept up to date by the service). */
     var screenW = 0
-        set(value) { field = value; clampButton(); positionChildren() }
+        set(value) { field = value; resizePanel(); clampButton(); positionChildren() }
     var screenH = 0
-        set(value) { field = value; clampButton(); positionChildren() }
+        set(value) { field = value; resizePanel(); clampButton(); positionChildren() }
 
     /** Button top-left in screen px. */
     var btnX = 0f
@@ -113,6 +113,7 @@ class AssistiveTouchRoot(
     fun applyConfig() {
         val size = Ui.dp(context, store.buttonSizeDp)
         buttonView.layoutParams = LayoutParams(size, size, Gravity.TOP or Gravity.START)
+        resizePanel()
         panelView.setItems(MenuEntry.buildList(context, store))
         val (w, h) = panelView.desiredSize()
         panelView.layoutParams = LayoutParams(w, h, Gravity.TOP or Gravity.START)
@@ -120,6 +121,18 @@ class AssistiveTouchRoot(
         positionChildren()
         buttonView.syncShine()
         noteInteraction()
+    }
+
+    /** Keep the panel matched to the current menu style + screen size. */
+    private fun resizePanel() {
+        panelView.setFullMode(store.menuStyle == SettingsStore.STYLE_MENU_FULL, screenW, screenH)
+        val (w, h) = panelView.desiredSize()
+        val lp = panelView.layoutParams as? LayoutParams ?: return
+        if (lp.width != w || lp.height != h) {
+            lp.width = w
+            lp.height = h
+            panelView.layoutParams = lp
+        }
     }
 
     /** Seed the orb position once the window exists (service computes it). */
@@ -145,6 +158,10 @@ class AssistiveTouchRoot(
     private fun localBtnY(): Float = if (expandedConfig) btnY else padPx
 
     private fun panelPosition(): Pair<Float, Float> {
+        // Full-screen page: centred inset (a slim scrim ring stays tappable).
+        if (panelView.fullMode && panelView.width > 0 && screenW > 0) {
+            return (screenW - panelView.width) / 2f to (screenH - panelView.height) / 2f
+        }
         val btnCx = btnX + buttonView.width / 2f
         val btnCy = btnY + buttonView.height / 2f
         val margin = Ui.dp(context, 10f)
@@ -162,9 +179,15 @@ class AssistiveTouchRoot(
             val (px, py) = panelPosition()
             panelView.translationX = px
             panelView.translationY = py
-            // Scale the panel out of the orb's centre.
-            panelView.pivotX = (localBtnX() + buttonView.width / 2f) - px
-            panelView.pivotY = (localBtnY() + buttonView.height / 2f) - py
+            if (panelView.fullMode) {
+                // Full-screen page scales from its own centre (iOS sheet feel).
+                panelView.pivotX = panelView.width / 2f
+                panelView.pivotY = panelView.height / 2f
+            } else {
+                // Compact panel scales out of the orb's centre.
+                panelView.pivotX = (localBtnX() + buttonView.width / 2f) - px
+                panelView.pivotY = (localBtnY() + buttonView.height / 2f) - py
+            }
         }
         updateVisuals()
     }

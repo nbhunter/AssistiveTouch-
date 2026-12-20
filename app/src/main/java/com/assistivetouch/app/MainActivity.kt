@@ -237,6 +237,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val menuStyles = listOf(
+            getString(R.string.menu_style_full),
+            getString(R.string.menu_style_compact),
+        )
+        addValueRow(card, getString(R.string.menu_style_title), menuStyles[store.menuStyle]) {
+            showSingleChoice(getString(R.string.menu_style_title), menuStyles, store.menuStyle) {
+                store.menuStyle = it
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+        }
+
+        addSwitchRow(card, getString(R.string.switch_island_title), store.islandEnabled) {
+            store.islandEnabled = it
+            AssistiveTouchService.refresh(this)
+        }
+
         addSwitchRow(card, getString(R.string.switch_shine_title), store.shineEnabled) {
             store.shineEnabled = it
             AssistiveTouchService.refresh(this)

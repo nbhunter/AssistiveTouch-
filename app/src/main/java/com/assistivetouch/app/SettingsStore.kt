@@ -99,6 +99,16 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(KEY_IDLE_DIM, DEFAULT_IDLE_DIM).coerceIn(20, 90)
         set(value) = prefs.edit().putInt(KEY_IDLE_DIM, value).apply()
 
+    /** 0 = full-screen menu page (default), 1 = compact floating panel. */
+    var menuStyle: Int
+        get() = prefs.getInt(KEY_MENU_STYLE, STYLE_MENU_FULL).coerceIn(0, 1)
+        set(value) = prefs.edit().putInt(KEY_MENU_STYLE, value).apply()
+
+    /** iPhone-style Dynamic Island pill at the top of the screen. */
+    var islandEnabled: Boolean
+        get() = prefs.getBoolean(KEY_ISLAND, true)
+        set(value) = prefs.edit().putBoolean(KEY_ISLAND, value).apply()
+
     // ------------------------------------------------------------ schedule
 
     var scheduleEnabled: Boolean
@@ -192,6 +202,8 @@ class SettingsStore(context: Context) {
         put(KEY_SHINE, shineEnabled)
         put(KEY_IDLE_FADE, idleFadeEnabled)
         put(KEY_IDLE_DIM, idleDim)
+        put(KEY_MENU_STYLE, menuStyle)
+        put(KEY_ISLAND, islandEnabled)
         put(KEY_SCHEDULE_ENABLED, scheduleEnabled)
         put(KEY_SCHEDULE_START, scheduleStart)
         put(KEY_SCHEDULE_END, scheduleEnd)
@@ -221,6 +233,8 @@ class SettingsStore(context: Context) {
         if (json.has(KEY_SHINE)) editor.putBoolean(KEY_SHINE, json.getBoolean(KEY_SHINE))
         if (json.has(KEY_IDLE_FADE)) editor.putBoolean(KEY_IDLE_FADE, json.getBoolean(KEY_IDLE_FADE))
         if (json.has(KEY_IDLE_DIM)) editor.putInt(KEY_IDLE_DIM, json.getInt(KEY_IDLE_DIM))
+        if (json.has(KEY_MENU_STYLE)) editor.putInt(KEY_MENU_STYLE, json.getInt(KEY_MENU_STYLE).coerceIn(0, 1))
+        if (json.has(KEY_ISLAND)) editor.putBoolean(KEY_ISLAND, json.getBoolean(KEY_ISLAND))
         if (json.has(KEY_SCHEDULE_ENABLED)) editor.putBoolean(KEY_SCHEDULE_ENABLED, json.getBoolean(KEY_SCHEDULE_ENABLED))
         if (json.has(KEY_SCHEDULE_START)) editor.putInt(KEY_SCHEDULE_START, json.getInt(KEY_SCHEDULE_START))
         if (json.has(KEY_SCHEDULE_END)) editor.putInt(KEY_SCHEDULE_END, json.getInt(KEY_SCHEDULE_END))
@@ -273,6 +287,8 @@ class SettingsStore(context: Context) {
         private const val KEY_SHINE = "orb_shine"
         private const val KEY_IDLE_FADE = "idle_fade"
         private const val KEY_IDLE_DIM = "idle_dim"
+        private const val KEY_MENU_STYLE = "menu_style"
+        private const val KEY_ISLAND = "island_enabled"
         private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
         private const val KEY_SCHEDULE_START = "schedule_start"
         private const val KEY_SCHEDULE_END = "schedule_end"
@@ -296,6 +312,10 @@ class SettingsStore(context: Context) {
         const val STYLE_CLASSIC = 0
         const val STYLE_NEON = 1
         const val STYLE_MINIMAL = 2
+
+        /** Menu style ids. */
+        const val STYLE_MENU_FULL = 0
+        const val STYLE_MENU_COMPACT = 1
 
         /** Accent palette (ARGB). */
         val ACCENT_COLORS = intArrayOf(
