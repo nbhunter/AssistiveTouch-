@@ -26,7 +26,11 @@
 | 🫧 **Fully Liquid Glass UI** | Every surface — orb, menu, chips — is hand-painted glass: radial sheen, specular arcs, refractive borders, real cross-window blur on Android 12+. |
 | 📱 **100 % iOS design** | Iconic AssistiveTouch orb, dark frosted menu squircle, grouped inset settings with iOS toggles, sliders and checkmarks. |
 | 🎈 **Draggable floating button** | Grab the orb anywhere, fling it to either edge — it springs into place and remembers its position. |
-| 🎯 **Gestures** | Assign **double-tap** and **long-press** on the orb to any action (screenshot, lock, …) — single tap still opens the menu. |
+| 🎯 **Gestures** | Assign **double-tap** and **long-press** on the orb to any action (screenshot, lock, …) — timings adjustable (200–1000 ms), single tap still opens the menu. |
+| 🌗 **Idle Opacity** | The orb dims itself after 3 s of inactivity and wakes up on the next touch (iOS behavior, level adjustable). |
+| 🎨 **Themes & shine** | Classic Glass / Neon Glow / Minimal orb styles, 6 accent colors, and a live rotating Liquid Glass shine. |
+| ⏰ **Scheduled hours** | Auto show/hide inside a daily window (e.g. 08:00–22:00) — plus landscape auto-hide and a per-app hide list. |
+| 💾 **Backup & restore** | Export and re-import every setting as a JSON file with two taps. |
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
 | 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
@@ -41,6 +45,20 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.2.0
+
+*Research-driven upgrade against iOS 26 AssistiveTouch and the top Android float-button apps*
+
+- 🌗 **Idle Opacity** — the orb dims after 3 s idle and brightens on touch (level adjustable)
+- 🎨 **3 orb themes** — Classic Glass / Neon Glow / Minimal, each with a **live rotating shine**
+- 🖌️ **Accent colors** — blue, purple, pink, green, orange, white
+- ⏰ **Scheduled hours** — auto show/hide inside a time window (overnight supported)
+- 📱 **Hide in landscape** — steps aside for media & games automatically
+- 🚫 **Per-app hide list** — keep the orb out of chosen apps
+- ⏱️ **Adjustable gestures** — double-tap window (200–500 ms) & long-press (300–1000 ms)
+- 🔇 **Mute action** — one-tap ringer toggle (normal ↔ vibrate)
+- 💾 **Backup & restore** — export/import all settings as JSON
 
 ## 🆕 What's new in v1.1.0
 

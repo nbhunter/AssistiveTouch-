@@ -32,6 +32,24 @@ object ActionExecutor {
             ActionItem.SCREENSHOT -> global(context, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
             ActionItem.VOLUME_UP -> volume(context, AudioManager.ADJUST_RAISE)
             ActionItem.VOLUME_DOWN -> volume(context, AudioManager.ADJUST_LOWER)
+            ActionItem.MUTE -> toggleMute(context)
+        }
+    }
+
+    /** Toggle the ringer between normal and vibrate (iOS-style mute). */
+    private fun toggleMute(context: Context): Boolean {
+        return try {
+            val audio = context.getSystemService(AudioManager::class.java) ?: return false
+            if (audio.ringerMode == AudioManager.RINGER_MODE_NORMAL) {
+                audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+                Ui.toast(context, R.string.toast_muted)
+            } else {
+                audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+                Ui.toast(context, R.string.toast_ringer_on)
+            }
+            true
+        } catch (_: Throwable) {
+            false
         }
     }
 

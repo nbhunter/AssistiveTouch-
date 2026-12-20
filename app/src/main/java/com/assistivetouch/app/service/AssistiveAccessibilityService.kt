@@ -25,7 +25,13 @@ class AssistiveAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Foreground tracking powers the "hide in selected apps" rule.
+        // Only the package name is read — never screen content or text.
+        if (event?.eventType == android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            AssistiveTouchService.instance?.onForegroundApp(event.packageName?.toString())
+        }
+    }
 
     override fun onInterrupt() = Unit
 

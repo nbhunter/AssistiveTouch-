@@ -18,9 +18,13 @@
     <!-- Settings screen -->
     <string name="settings_section_status">SETUP</string>
     <string name="settings_section_general">GENERAL</string>
+    <string name="settings_section_appearance">APPEARANCE</string>
+    <string name="settings_section_schedule">SCHEDULE</string>
+    <string name="settings_section_visibility">VISIBILITY</string>
     <string name="settings_section_gestures">GESTURES</string>
     <string name="settings_section_actions">ACTIONS</string>
     <string name="settings_section_shortcuts">SHORTCUTS</string>
+    <string name="settings_section_data">DATA</string>
     <string name="settings_section_about">ABOUT</string>
 
     <string name="status_overlay_title">Floating button</string>
@@ -53,6 +57,44 @@
     <string name="gesture_double_tap">Double tap</string>
     <string name="gesture_long_press">Long press</string>
     <string name="gesture_none">Off</string>
+    <string name="gesture_window">Double-tap window</string>
+    <string name="gesture_duration">Long-press duration</string>
+    <string name="value_ms">%1$d ms</string>
+
+    <!-- Appearance -->
+    <string name="orb_style_title">Orb style</string>
+    <string name="orb_style_classic">Classic Glass</string>
+    <string name="orb_style_neon">Neon Glow</string>
+    <string name="orb_style_minimal">Minimal</string>
+    <string name="accent_title">Accent color</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_purple">Purple</string>
+    <string name="accent_pink">Pink</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_white">White</string>
+    <string name="switch_shine_title">Live shine</string>
+    <string name="switch_idle_title">Fade when idle</string>
+    <string name="slider_idle_dim_title">Idle dim level</string>
+
+    <!-- Schedule -->
+    <string name="switch_schedule_title">Scheduled hours</string>
+    <string name="schedule_from">From</string>
+    <string name="schedule_to">To</string>
+    <string name="schedule_window_label">%1$s – %2$s</string>
+
+    <!-- Visibility -->
+    <string name="switch_hide_landscape">Hide in landscape</string>
+    <string name="hide_apps_title">Hide in selected apps</string>
+    <string name="hide_apps_none">None</string>
+    <string name="hide_apps_count">%1$d apps</string>
+
+    <!-- Backup -->
+    <string name="data_export">Export settings</string>
+    <string name="data_import">Import settings</string>
+    <string name="backup_exported">Settings exported</string>
+    <string name="backup_imported">Settings imported</string>
+    <string name="backup_failed">Couldn\'t read that file</string>
 
     <!-- App shortcuts -->
     <string name="shortcut_add">Add app shortcut…</string>
@@ -81,6 +123,10 @@
     <string name="action_screenshot">Screenshot</string>
     <string name="action_volume_up">Volume Up</string>
     <string name="action_volume_down">Volume Down</string>
+    <string name="action_mute">Mute</string>
+
+    <string name="toast_muted">Ringer: vibrate</string>
+    <string name="toast_ringer_on">Ringer: normal</string>
 
     <!-- About -->
     <string name="about_github">Star on GitHub</string>

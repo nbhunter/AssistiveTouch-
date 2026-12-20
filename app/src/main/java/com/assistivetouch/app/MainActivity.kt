@@ -31,6 +31,7 @@ import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.service.AssistiveAccessibilityService
 import com.assistivetouch.app.service.AssistiveTouchService
 import com.assistivetouch.app.util.KeepAlive
+import com.assistivetouch.app.util.ScheduleManager
 import com.assistivetouch.app.util.Ui
 
 /**
@@ -42,6 +43,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var store: SettingsStore
     private lateinit var content: LinearLayout
     private lateinit var notifLauncher: ActivityResultLauncher<String>
+    private lateinit var exportLauncher: ActivityResultLauncher<String>
+    private lateinit var importLauncher: ActivityResultLauncher<Array<String>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +54,12 @@ class MainActivity : AppCompatActivity() {
 
         notifLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             buildUi()
+        }
+        exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            if (uri != null) exportSettingsTo(uri)
+        }
+        importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) importSettingsFrom(uri)
         }
 
         buildUi()
@@ -89,9 +98,13 @@ class MainActivity : AppCompatActivity() {
 
         buildStatusSection()
         buildGeneralSection()
+        buildAppearanceSection()
+        buildScheduleSection()
+        buildVisibilitySection()
         buildGesturesSection()
         buildActionsSection()
         buildShortcutsSection()
+        buildDataSection()
         buildAboutSection()
 
         content.addView(
@@ -191,6 +204,217 @@ class MainActivity : AppCompatActivity() {
         content.addView(card)
     }
 
+    private fun buildAppearanceSection() {
+        content.addView(sectionHeader(getString(R.string.settings_section_appearance)))
+        val card = card()
+
+        val styles = listOf(
+            getString(R.string.orb_style_classic),
+            getString(R.string.orb_style_neon),
+            getString(R.string.orb_style_minimal),
+        )
+        addValueRow(card, getString(R.string.orb_style_title), styles[store.orbStyle]) {
+            showSingleChoice(getString(R.string.orb_style_title), styles, store.orbStyle) {
+                store.orbStyle = it
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+        }
+
+        val accents = listOf(
+            getString(R.string.accent_blue),
+            getString(R.string.accent_purple),
+            getString(R.string.accent_pink),
+            getString(R.string.accent_green),
+            getString(R.string.accent_orange),
+            getString(R.string.accent_white),
+        )
+        addValueRow(card, getString(R.string.accent_title), accents[store.accentIndex]) {
+            showSingleChoice(getString(R.string.accent_title), accents, store.accentIndex) {
+                store.accentIndex = it
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+        }
+
+        addSwitchRow(card, getString(R.string.switch_shine_title), store.shineEnabled) {
+            store.shineEnabled = it
+            AssistiveTouchService.refresh(this)
+        }
+
+        addSwitchRow(card, getString(R.string.switch_idle_title), store.idleFadeEnabled) {
+            store.idleFadeEnabled = it
+            AssistiveTouchService.refresh(this)
+        }
+
+        addSliderRow(
+            card, getString(R.string.slider_idle_dim_title),
+            store.idleDim, 20, 90,
+            { v -> getString(R.string.slider_value_percent, v) },
+        ) { v ->
+            store.idleDim = v
+            AssistiveTouchService.refresh(this)
+        }
+
+        content.addView(card)
+    }
+
+    private fun buildScheduleSection() {
+        content.addView(sectionHeader(getString(R.string.settings_section_schedule)))
+        val card = card()
+
+        addSwitchRow(card, getString(R.string.switch_schedule_title), store.scheduleEnabled) {
+            store.scheduleEnabled = it
+            if (it) ScheduleManager.scheduleNext(this) else ScheduleManager.cancel(this)
+            AssistiveTouchService.refresh(this)
+        }
+
+        addValueRow(
+            card,
+            getString(R.string.schedule_from),
+            ScheduleManager.formatTime(store.scheduleStart),
+        ) {
+            showTimePicker(store.scheduleStart) { minutes ->
+                store.scheduleStart = minutes
+                ScheduleManager.scheduleNext(this)
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+        }
+
+        addValueRow(
+            card,
+            getString(R.string.schedule_to),
+            ScheduleManager.formatTime(store.scheduleEnd),
+        ) {
+            showTimePicker(store.scheduleEnd) { minutes ->
+                store.scheduleEnd = minutes
+                ScheduleManager.scheduleNext(this)
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+        }
+
+        content.addView(card)
+    }
+
+    private fun buildVisibilitySection() {
+        content.addView(sectionHeader(getString(R.string.settings_section_visibility)))
+        val card = card()
+
+        addSwitchRow(card, getString(R.string.switch_hide_landscape), store.hideLandscape) {
+            store.hideLandscape = it
+            AssistiveTouchService.refresh(this)
+        }
+
+        val hiddenCount = store.hiddenApps().size
+        val value = if (hiddenCount == 0) {
+            getString(R.string.hide_apps_none)
+        } else {
+            getString(R.string.hide_apps_count, hiddenCount)
+        }
+        addValueRow(card, getString(R.string.hide_apps_title), value) {
+            showHideAppsPicker()
+        }
+
+        content.addView(card)
+    }
+
+    private fun buildDataSection() {
+        content.addView(sectionHeader(getString(R.string.settings_section_data)))
+        val card = card()
+
+        addValueRow(card, getString(R.string.data_export), "") {
+            exportLauncher.launch("assistivetouch-settings.json")
+        }
+        addValueRow(card, getString(R.string.data_import), "") {
+            importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+        }
+
+        content.addView(card)
+    }
+
+    /** Generic iOS-style single-choice dialog. */
+    private fun showSingleChoice(title: String, labels: List<String>, checked: Int, onSelect: (Int) -> Unit) {
+        val index = checked.coerceIn(0, labels.size - 1)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(labels.toTypedArray(), index) { dialog, which ->
+                onSelect(which)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel) { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
+    private fun showTimePicker(currentMinutes: Int, onPicked: (Int) -> Unit) {
+        android.app.TimePickerDialog(
+            this,
+            { _, hour, minute -> onPicked(hour * 60 + minute) },
+            currentMinutes / 60,
+            currentMinutes % 60,
+            true,
+        ).show()
+    }
+
+    private fun showHideAppsPicker() {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+            .map { info -> info.activityInfo.packageName to info.loadLabel(packageManager).toString() }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+        if (apps.isEmpty()) {
+            Ui.toast(this, R.string.toast_app_launch_failed)
+            return
+        }
+        val hidden = store.hiddenApps().toMutableSet()
+        val checked = apps.map { hidden.contains(it.first) }.toBooleanArray()
+        val labels = apps.map { it.second }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.hide_apps_title)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
+                val pkg = apps[which].first
+                if (isChecked) hidden.add(pkg) else hidden.remove(pkg)
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                store.setHiddenApps(hidden.toList().take(SettingsStore.MAX_HIDDEN_APPS))
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun exportSettingsTo(uri: Uri) {
+        try {
+            val json = store.toJson().toString(2)
+            val out = contentResolver.openOutputStream(uri)
+                ?: throw IllegalStateException("no stream")
+            out.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            Ui.toast(this, R.string.backup_exported)
+        } catch (_: Throwable) {
+            Ui.toast(this, R.string.backup_failed)
+        }
+    }
+
+    private fun importSettingsFrom(uri: Uri) {
+        try {
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("no stream")
+            val text = input.use { it.readBytes().toString(Charsets.UTF_8) }
+            if (!store.applyJson(org.json.JSONObject(text))) {
+                throw IllegalStateException("bad json")
+            }
+            AssistiveTouchService.refresh(this)
+            KeepAlive.schedule(this)
+            ScheduleManager.scheduleNext(this)
+            buildUi()
+            Ui.toast(this, R.string.backup_imported)
+        } catch (_: Throwable) {
+            Ui.toast(this, R.string.backup_failed)
+        }
+    }
+
     private fun buildGesturesSection() {
         content.addView(sectionHeader(getString(R.string.settings_section_gestures)))
         val card = card()
@@ -213,6 +437,30 @@ class MainActivity : AppCompatActivity() {
         ) {
             showGesturePicker(getString(R.string.gesture_long_press), store.longPressAction) {
                 store.longPressAction = it
+                buildUi()
+            }
+        }
+
+        val windows = intArrayOf(200, 250, 330, 400, 500)
+        addValueRow(card, getString(R.string.gesture_window), getString(R.string.value_ms, store.doubleTapMs)) {
+            showSingleChoice(
+                getString(R.string.gesture_window),
+                windows.map { getString(R.string.value_ms, it) },
+                windows.indexOf(store.doubleTapMs).coerceAtLeast(0),
+            ) {
+                store.doubleTapMs = windows[it]
+                buildUi()
+            }
+        }
+
+        val durations = intArrayOf(300, 400, 500, 700, 1000)
+        addValueRow(card, getString(R.string.gesture_duration), getString(R.string.value_ms, store.longPressMs)) {
+            showSingleChoice(
+                getString(R.string.gesture_duration),
+                durations.map { getString(R.string.value_ms, it) },
+                durations.indexOf(store.longPressMs).coerceAtLeast(0),
+            ) {
+                store.longPressMs = durations[it]
                 buildUi()
             }
         }

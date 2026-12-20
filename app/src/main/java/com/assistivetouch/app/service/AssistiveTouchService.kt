@@ -26,6 +26,7 @@ import com.assistivetouch.app.actions.ActionItem
 import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.overlay.AssistiveTouchRoot
 import com.assistivetouch.app.util.KeepAlive
+import com.assistivetouch.app.util.ScheduleManager
 import com.assistivetouch.app.util.Ui
 
 /**
@@ -87,21 +88,64 @@ class AssistiveTouchService : android.app.Service() {
     private var padPx = 0
     private var buttonPx = 0
 
+    /** Last foreground package seen by the accessibility service. */
+    @Volatile
+    private var lastForegroundApp: String? = null
+
     /**
      * Self-heal: aggressive OEMs sometimes drop the overlay window while the
      * service survives — re-add it the moment the screen turns on or unlocks.
+     * Also the instant spot where schedule / landscape / per-app rules apply,
+     * because "screen on" is when users actually pick the phone up.
      */
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent?) {
             try {
                 if (!Settings.canDrawOverlays(this@AssistiveTouchService)) return
-                if (root == null) {
+                if (!overlayAllowed()) {
+                    removeOverlay()
+                } else if (root == null) {
                     addOverlay()
                 } else {
                     refreshOverlay()
                 }
             } catch (_: Throwable) {
                 // never crash over a self-heal attempt
+            }
+        }
+    }
+
+    /**
+     * All visibility rules in one place: master schedule + landscape policy +
+     * per-app hide list (fed by the accessibility service).
+     */
+    private fun overlayAllowed(): Boolean {
+        if (ScheduleManager.suppressed(store)) return false
+        if (store.hideLandscape &&
+            resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            return false
+        }
+        val hidden = store.hiddenApps()
+        val fg = lastForegroundApp
+        if (fg != null && hidden.contains(fg)) return false
+        return true
+    }
+
+    /** Called by [AssistiveAccessibilityService] on window state changes. */
+    fun onForegroundApp(packageName: String?) {
+        if (packageName.isNullOrEmpty() || packageName == lastForegroundApp) return
+        lastForegroundApp = packageName
+        runOnUiThread {
+            try {
+                if (!Settings.canDrawOverlays(this)) return@runOnUiThread
+                if (!overlayAllowed()) {
+                    removeOverlay()
+                } else if (root == null) {
+                    addOverlay()
+                }
+            } catch (_: Throwable) {
+                // ignore
             }
         }
     }
@@ -118,6 +162,7 @@ class AssistiveTouchService : android.app.Service() {
         startAsForeground()
         addOverlay()
         KeepAlive.schedule(this)
+        ScheduleManager.scheduleNext(this)
 
         try {
             ContextCompat.registerReceiver(
@@ -184,6 +229,17 @@ class AssistiveTouchService : android.app.Service() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+
+        // Apply landscape policy first — it may remove or restore the overlay.
+        if (!overlayAllowed()) {
+            removeOverlay()
+            return
+        }
+        if (root == null) {
+            addOverlay()
+            return
+        }
+
         val r = root ?: return
         screen = currentScreenSize()
         r.screenW = screen.x
@@ -212,6 +268,7 @@ class AssistiveTouchService : android.app.Service() {
             stopSelf()
             return
         }
+        if (!overlayAllowed()) return // schedule / landscape / per-app says no
         screen = currentScreenSize()
         buttonPx = Ui.dp(this, store.buttonSizeDp)
         val initial = computeInitialButton()
@@ -250,6 +307,14 @@ class AssistiveTouchService : android.app.Service() {
     }
 
     private fun refreshOverlay() {
+        if (!overlayAllowed()) {
+            removeOverlay()
+            return
+        }
+        if (root == null) {
+            addOverlay()
+            return
+        }
         val overlay = root ?: return
         buttonPx = Ui.dp(this, store.buttonSizeDp)
         overlay.applyConfig()

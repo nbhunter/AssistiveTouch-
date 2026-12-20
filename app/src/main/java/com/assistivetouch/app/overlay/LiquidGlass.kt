@@ -28,56 +28,125 @@ object LiquidGlass {
     private fun argb(alpha: Float, r: Int, g: Int, b: Int): Int =
         ((alpha.coerceIn(0f, 1f) * 255).toInt() shl 24) or (r shl 16) or (g shl 8) or b
 
-    /** The floating orb: white translucent glass. */
-    fun drawButton(canvas: Canvas, cx: Float, cy: Float, radius: Float, opacity: Float, pressed: Boolean) {
+    /**
+     * The floating orb in one of three themes:
+     *  - [STYLE_CLASSIC] milky white glass (iconic AssistiveTouch),
+     *  - [STYLE_NEON]    accent-tinted core with a glowing rim,
+     *  - [STYLE_MINIMAL] flat frosted disc with a hairline border.
+     *
+     * @param shineAngle rotating angle of the specular arc (live shine).
+     */
+    fun drawButton(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        opacity: Float,
+        pressed: Boolean,
+        style: Int,
+        accent: Int,
+        shineAngle: Float,
+    ) {
         val a = opacity.coerceIn(0f, 1f)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val ar = (accent ushr 24) and 0xFF
+        val rr = (accent shr 16) and 0xFF
+        val gr = (accent shr 8) and 0xFF
+        val br = accent and 0xFF
 
-        // Dimensional base — brighter toward the top-left.
-        p.shader = RadialGradient(
-            cx - radius * 0.35f, cy - radius * 0.45f, radius * 1.7f,
-            intArrayOf(
-                argb(a * 0.92f, 255, 255, 255),
-                argb(a * 0.62f, 252, 252, 254),
-                argb(a * 0.34f, 232, 234, 242),
-            ),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        p.style = Paint.Style.FILL
-        canvas.drawCircle(cx, cy, radius, p)
+        when (style) {
+            1 -> { // Neon Glow
+                // Outer glow rings in the accent color.
+                p.style = Paint.Style.STROKE
+                p.strokeCap = Paint.Cap.ROUND
+                p.strokeWidth = dp(5f)
+                p.color = argb(a * 0.22f * (ar / 255f), rr, gr, br)
+                canvas.drawCircle(cx, cy, radius + dp(1.5f), p)
+                p.strokeWidth = dp(1.6f)
+                p.color = argb(a * 0.85f * (ar / 255f), rr, gr, br)
+                canvas.drawCircle(cx, cy, radius - dp(1f), p)
 
-        // Inner lens ring for depth.
-        p.shader = null
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(1f)
-        p.color = argb(a * 0.22f, 255, 255, 255)
-        canvas.drawCircle(cx, cy, radius * 0.55f, p)
+                // Accent-tinted glass core.
+                p.style = Paint.Style.FILL
+                p.shader = RadialGradient(
+                    cx - radius * 0.3f, cy - radius * 0.4f, radius * 1.7f,
+                    intArrayOf(
+                        argb(a * 0.75f, 255, 255, 255),
+                        argb(a * 0.34f, rr, gr, br),
+                        argb(a * 0.16f, rr, gr, br),
+                    ),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(cx, cy, radius - dp(3.5f), p)
 
-        // Outer border: light top-left → shade bottom-right.
-        p.strokeWidth = dp(1.6f)
-        p.shader = LinearGradient(
-            cx - radius, cy - radius, cx + radius, cy + radius,
-            intArrayOf(
-                argb(0.95f, 255, 255, 255),
-                argb(0.50f, 255, 255, 255),
-                argb(0.38f, 38, 38, 46),
-            ),
-            floatArrayOf(0f, 0.55f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        canvas.drawCircle(cx, cy, radius - dp(0.9f), p)
+                drawSpecular(canvas, cx, cy, radius, a, shineAngle, p)
+            }
 
-        // Specular highlight arc.
-        p.shader = null
-        p.color = argb(0.95f, 255, 255, 255)
-        p.strokeCap = Paint.Cap.ROUND
-        p.strokeWidth = dp(2.2f)
-        val arc = RectF(
-            cx - radius * 0.76f, cy - radius * 0.76f,
-            cx + radius * 0.76f, cy + radius * 0.76f,
-        )
-        canvas.drawArc(arc, 202f, 58f, false, p)
+            2 -> { // Minimal
+                p.style = Paint.Style.FILL
+                p.shader = LinearGradient(
+                    0f, cy - radius, 0f, cy + radius,
+                    intArrayOf(
+                        argb(a * 0.66f, 255, 255, 255),
+                        argb(a * 0.44f, 244, 244, 248),
+                    ),
+                    floatArrayOf(0f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(cx, cy, radius, p)
+
+                p.shader = null
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = dp(1.1f)
+                p.color = argb(a * 0.55f, 255, 255, 255)
+                canvas.drawCircle(cx, cy, radius - dp(0.6f), p)
+
+                // Single quiet dot instead of a lens ring.
+                p.style = Paint.Style.FILL
+                p.color = argb(a * 0.55f, 255, 255, 255)
+                canvas.drawCircle(cx, cy, radius * 0.16f, p)
+            }
+
+            else -> { // Classic Glass
+                // Dimensional base — brighter toward the top-left.
+                p.style = Paint.Style.FILL
+                p.shader = RadialGradient(
+                    cx - radius * 0.35f, cy - radius * 0.45f, radius * 1.7f,
+                    intArrayOf(
+                        argb(a * 0.92f, 255, 255, 255),
+                        argb(a * 0.62f, 252, 252, 254),
+                        argb(a * 0.34f, 232, 234, 242),
+                    ),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(cx, cy, radius, p)
+
+                // Inner lens ring for depth.
+                p.shader = null
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = dp(1f)
+                p.color = argb(a * 0.22f, 255, 255, 255)
+                canvas.drawCircle(cx, cy, radius * 0.55f, p)
+
+                // Outer border: light top-left → shade bottom-right.
+                p.strokeWidth = dp(1.6f)
+                p.shader = LinearGradient(
+                    cx - radius, cy - radius, cx + radius, cy + radius,
+                    intArrayOf(
+                        argb(0.95f, 255, 255, 255),
+                        argb(0.50f, 255, 255, 255),
+                        argb(0.38f, 38, 38, 46),
+                    ),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(cx, cy, radius - dp(0.9f), p)
+
+                drawSpecular(canvas, cx, cy, radius, a, shineAngle, p)
+            }
+        }
 
         if (pressed) {
             p.shader = null
@@ -85,6 +154,28 @@ object LiquidGlass {
             p.color = argb(0.28f, 255, 255, 255)
             canvas.drawCircle(cx, cy, radius, p)
         }
+    }
+
+    /** Rotating specular arc — the "live shine" highlight. */
+    private fun drawSpecular(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        a: Float,
+        shineAngle: Float,
+        p: Paint,
+    ) {
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeWidth = dp(2.2f)
+        p.color = argb(0.95f * a.coerceAtLeast(0.4f), 255, 255, 255)
+        val arc = RectF(
+            cx - radius * 0.76f, cy - radius * 0.76f,
+            cx + radius * 0.76f, cy + radius * 0.76f,
+        )
+        canvas.drawArc(arc, shineAngle, 58f, false, p)
     }
 
     /** The expanded menu: dark frosted squircle with a refractive border. */
