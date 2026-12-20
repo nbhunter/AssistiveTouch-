@@ -118,9 +118,16 @@ jobs:
       - name: Report build failure
         if: failure()
         run: |
-          echo "==== last 100 lines of the build log ===="
+          echo "==== gradle cause + last 100 lines ===="
+          awk '/What went wrong:/{f=1} f{print} /^\* Try:/{exit}' build-output.log | head -20 || true
           tail -n 100 build-output.log || true
-          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:|Caused by:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          ERR_LINE=$(grep -m1 -E "^e: |error: " build-output.log | tr '\n' ' ' | cut -c1-600)
+          if [ -z "$ERR_LINE" ]; then
+            ERR_LINE=$(awk '/What went wrong:/{f=1} f{print} /^\* Try:/{exit}' build-output.log | head -15 | tr '\n' ' ' | cut -c1-900)
+          fi
+          if [ -z "$ERR_LINE" ]; then
+            ERR_LINE=$(grep -m1 -E "FAILURE:|Caused by:" build-output.log | cut -c1-300)
+          fi
           echo "::error title=Release build failed::${ERR_LINE:-see the job log}"
 
       - name: Package APK
