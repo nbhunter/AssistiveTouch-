@@ -74,6 +74,10 @@
     <string name="accent_green">সবুজ</string>
     <string name="accent_orange">কমলা</string>
     <string name="accent_white">সাদা</string>
+    <string name="menu_style_title">মেনু স্টাইল</string>
+    <string name="menu_style_full">ফুল স্ক্রিন</string>
+    <string name="menu_style_compact">কম্প্যাক্ট প্যানেল</string>
+    <string name="switch_island_title">ডায়নামিক আইল্যান্ড</string>
     <string name="switch_shine_title">লাইভ শাইন</string>
     <string name="switch_idle_title">নিষ্ক্রিয় হলে ম্লান হোক</string>
     <string name="slider_idle_dim_title">ম্লানতার মাত্রা</string>

@@ -29,6 +29,8 @@
 | 🎯 **Gestures** | Assign **double-tap** and **long-press** on the orb to any action (screenshot, lock, …) — timings adjustable (200–1000 ms), single tap still opens the menu. |
 | 🌗 **Idle Opacity** | The orb dims itself after 3 s of inactivity and wakes up on the next touch (iOS behavior, level adjustable). |
 | 🎨 **Themes & shine** | Classic Glass / Neon Glow / Minimal orb styles, 6 accent colors, and a live rotating Liquid Glass shine. |
+| 📱 **Full-screen menu** | One tap opens a full-screen glass page with a large icon grid (or keep the compact panel — your choice). |
+| 🏝️ **Dynamic Island** | iPhone-style top pill with clock + battery, tap-to-expand quick actions and island-style action feedback. |
 | ⏰ **Scheduled hours** | Auto show/hide inside a daily window (e.g. 08:00–22:00) — plus landscape auto-hide and a per-app hide list. |
 | 💾 **Backup & restore** | Export and re-import every setting as a JSON file with two taps. |
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
@@ -46,6 +48,16 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.4.0
+
+- 📱 **Full-screen menu** — tapping the orb now opens a full-screen Liquid
+  Glass page (large icon grid, all actions & shortcuts), iOS-sheet style.
+  Switch back to the classic compact panel anytime under *Appearance*.
+- 🏝️ **Dynamic Island** — an iPhone-style black pill at the top centre with
+  live **time + battery**: tap to expand into a card with a big clock, date
+  and **3 quick actions**; every menu action confirms itself with an
+  island-style icon flash. Toggle under *Appearance*.
 
 ## 🆕 What's new in v1.3.0
 
