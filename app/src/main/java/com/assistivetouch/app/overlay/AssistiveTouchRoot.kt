@@ -80,7 +80,7 @@ class AssistiveTouchRoot(
     private val scrimPaint = PaintFlagsWorkaround()
 
     init {
-        isWillNotDraw = false // we draw the scrim behind the children
+        setWillNotDraw(false) // we draw the scrim behind the children
         setBackgroundColor(Color.TRANSPARENT)
 
         addView(

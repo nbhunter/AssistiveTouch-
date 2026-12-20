@@ -368,8 +368,8 @@ class MainActivity : AppCompatActivity() {
         card: LinearLayout,
         title: String,
         value: Int,
-        min: Int,
-        max: Int,
+        rangeMin: Int,
+        rangeMax: Int,
         format: (Int) -> String,
         onChange: (Int) -> Unit,
     ) {
@@ -400,15 +400,15 @@ class MainActivity : AppCompatActivity() {
         wrap.addView(head)
 
         val seek = SeekBar(this).apply {
-            max = max - min
-            progress = (value - min).coerceIn(0, max - min)
+            max = rangeMax - rangeMin
+            progress = (value - rangeMin).coerceIn(0, rangeMax - rangeMin)
             splitTrack = false
             progressTintList = android.content.res.ColorStateList.valueOf(color(R.color.ios_blue))
             thumbTintList = android.content.res.ColorStateList.valueOf(color(R.color.ios_blue))
             setPadding(0, dp(4), 0, dp(4))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                    val v = min + progress
+                    val v = rangeMin + progress
                     valueView.text = format(v)
                     onChange(v)
                 }
@@ -524,11 +524,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onBatteryRow() {
         if (isIgnoringBatteryOptimizations()) {
-            try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATIONS_SETTINGS))
-            } catch (_: Throwable) {
-                openAppSettings()
-            }
+            openAppSettings()
             return
         }
         try {
@@ -539,11 +535,7 @@ class MainActivity : AppCompatActivity() {
                 ),
             )
         } catch (_: Throwable) {
-            try {
-                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATIONS_SETTINGS))
-            } catch (_: Throwable) {
-                openAppSettings()
-            }
+            openAppSettings()
         }
     }
 
@@ -564,13 +556,13 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(
                 Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_SETTINGS,
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:$packageName"),
                 ),
             )
         } catch (_: Throwable) {
             try {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_SETTINGS))
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
             } catch (_: Throwable) {
                 openAppSettings()
             }

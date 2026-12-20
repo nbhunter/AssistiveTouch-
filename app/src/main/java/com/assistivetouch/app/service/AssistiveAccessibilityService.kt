@@ -21,7 +21,6 @@ class AssistiveAccessibilityService : AccessibilityService() {
         instance = this
         serviceInfo = serviceInfo.apply {
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            flags = flags or AccessibilityServiceInfo.FLAG_DEFAULT
         }
         super.onServiceConnected()
     }
