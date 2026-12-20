@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee build-output.log
+
+      - name: Report build failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "==== compiler / gradle errors ===="
+          grep -E "^e: |^FAILURE:|What went wrong|Caused by:" build-output.log | head -60 || true
+          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          echo "::error title=Gradle build failed::${ERR_LINE:-see the job log}"
+          # Post ALL compiler errors + log tail as a PR comment when from a PR.
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.event.pull_request.number }}" ]; then
+            {
+              echo "### ❌ CI build failed"
+              echo ""
+              echo "<details><summary>Compiler errors</summary>"
+              echo ""
+              echo '```'
+              grep -E "^e: " build-output.log || echo "(no kotlin errors matched)"
+              echo '```'
+              echo "</details>"
+              echo ""
+              echo "<details><summary>Log tail</summary>"
+              echo ""
+              echo '```'
+              tail -n 80 build-output.log || echo "(build-output.log missing)"
+              echo '```'
+              echo "</details>"
+            } > failure.md
+            gh pr comment "${{ github.event.pull_request.number }}" --body-file failure.md || true
+          fi
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AssistiveTouch-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14

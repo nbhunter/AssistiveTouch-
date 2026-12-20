@@ -1,0 +1,102 @@
+name: Release APK
+
+# Push a version tag to publish a GitHub Release with a signed APK attached:
+#   git tag v1.0.0 && git push origin v1.0.0
+#
+# Optional repository secrets for a real release keystore:
+#   RELEASE_KEYSTORE_B64        base64 of your .jks file
+#   RELEASE_KEYSTORE_PASSWORD   store password
+#   RELEASE_KEY_ALIAS           key alias
+#   RELEASE_KEY_PASSWORD        key password (defaults to store password)
+# Without them the APK is signed with the debug key — still fully installable.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Configure release keystore (optional)
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            {
+              echo "RELEASE_KEYSTORE_PASSWORD<<PASS_EOF"
+              echo "$KS_PASS"
+              echo "PASS_EOF"
+              echo "RELEASE_KEY_ALIAS<<ALIAS_EOF"
+              echo "$KEY_ALIAS"
+              echo "ALIAS_EOF"
+              echo "RELEASE_KEY_PASSWORD<<KPASS_EOF"
+              echo "$KEY_PASS"
+              echo "KPASS_EOF"
+            } >> "$GITHUB_ENV"
+            echo "Release keystore configured."
+          else
+            echo "No keystore secret found — APK will be signed with the debug key."
+          fi
+
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace --console=plain 2>&1 | tee build-output.log
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          echo "==== last 100 lines of the build log ===="
+          tail -n 100 build-output.log || true
+          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:|Caused by:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          echo "::error title=Release build failed::${ERR_LINE:-see the job log}"
+
+      - name: Package APK
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cp app/build/outputs/apk/release/app-release.apk "AssistiveTouch-${TAG}.apk"
+          ls -lh "AssistiveTouch-${TAG}.apk"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "AssistiveTouch-${TAG}.apk" --clobber
+          else
+            gh release create "$TAG" "AssistiveTouch-${TAG}.apk" --title "AssistiveTouch ${TAG}" --generate-notes
+          fi
+
+      - name: Upload APK artifact (backup)
+        uses: actions/upload-artifact@v7
+        with:
+          name: AssistiveTouch-release
+          path: AssistiveTouch-*.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AssistiveTouch</string>
+    <string name="app_tagline">Liquid Glass floating button</string>
+    <string name="app_version">Version %1$s</string>
+    <string name="app_made_with">Made with ❤️ for Android · Inspired by iOS</string>
+
+    <!-- Accessibility service -->
+    <string name="accessibility_service_label">AssistiveTouch actions</string>
+    <string name="accessibility_service_description">Lets AssistiveTouch perform system actions such as Home, Back, Recents, Lock screen, Quick Settings and screenshots from the floating button. No screen content is read or collected.</string>
+
+    <!-- Foreground service notification -->
+    <string name="notification_channel_name">AssistiveTouch service</string>
+    <string name="notification_channel_desc">Keeps the floating button alive</string>
+    <string name="notification_title">AssistiveTouch is on</string>
+    <string name="notification_text">Tap to open settings</string>
+
+    <!-- Settings screen -->
+    <string name="settings_section_status">SETUP</string>
+    <string name="settings_section_general">GENERAL</string>
+    <string name="settings_section_actions">ACTIONS</string>
+    <string name="settings_section_about">ABOUT</string>
+
+    <string name="status_overlay_title">Floating button</string>
+    <string name="status_overlay_subtitle">Display over other apps</string>
+    <string name="status_accessibility_title">System actions</string>
+    <string name="status_accessibility_subtitle">Accessibility service</string>
+    <string name="status_notifications_title">Notifications</string>
+    <string name="status_notifications_subtitle">Service reminder</string>
+    <string name="status_battery_title">Battery</string>
+    <string name="status_battery_subtitle">Ignore battery optimization</string>
+
+    <string name="granted">Granted</string>
+    <string name="not_granted">Set up</string>
+    <string name="enabled_word">Enabled</string>
+    <string name="off_word">Off</string>
+
+    <string name="switch_enable_title">Enable AssistiveTouch</string>
+    <string name="switch_enable_subtitle">Show the floating button</string>
+    <string name="switch_boot_title">Start after reboot</string>
+    <string name="switch_boot_subtitle">Turn on automatically at boot</string>
+    <string name="switch_haptics_title">Haptic feedback</string>
+    <string name="switch_haptics_subtitle">Vibrate on tap</string>
+
+    <string name="slider_size_title">Button size</string>
+    <string name="slider_opacity_title">Opacity</string>
+    <string name="slider_value_dp">%1$d dp</string>
+    <string name="slider_value_percent">%1$d%%</string>
+
+    <!-- Menu actions -->
+    <string name="action_home">Home</string>
+    <string name="action_back">Back</string>
+    <string name="action_recents">Recents</string>
+    <string name="action_notifications">Notifications</string>
+    <string name="action_quick_settings">Control Center</string>
+    <string name="action_lock">Lock Screen</string>
+    <string name="action_screenshot">Screenshot</string>
+    <string name="action_volume_up">Volume Up</string>
+    <string name="action_volume_down">Volume Down</string>
+
+    <!-- About -->
+    <string name="about_github">Star on GitHub</string>
+    <string name="about_github_subtitle">github.com/nbhunter/AssistiveTouch-</string>
+    <string name="about_license">License</string>
+    <string name="about_license_subtitle">MIT</string>
+
+    <!-- Toasts -->
+    <string name="toast_overlay_needed">Allow "Display over other apps" for AssistiveTouch</string>
+    <string name="toast_accessibility_needed">Enable the AssistiveTouch accessibility service to use system actions</string>
+    <string name="toast_action_unavailable">This action needs a newer Android version</string>
+    <string name="toast_screenshot_taken">Screenshot saved</string>
+    <string name="toast_notif_asked">Allow notifications so the service is never silently killed</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AssistiveTouch" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ios_blue</item>
+        <item name="colorPrimaryVariant">@color/ios_blue</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/ios_blue</item>
+        <item name="colorSecondaryVariant">@color/ios_blue</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="android:windowBackground">@color/grouped_bg</item>
+        <item name="android:statusBarColor">@color/grouped_bg</item>
+        <item name="android:navigationBarColor">@color/grouped_bg</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_status</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_status</item>
+    </style>
+</resources>
