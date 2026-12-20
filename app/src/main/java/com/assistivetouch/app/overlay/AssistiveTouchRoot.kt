@@ -281,7 +281,7 @@ class AssistiveTouchRoot(
                 if (dragging) {
                     dragging = false
                     buttonView.setPressVisual(false)
-                    cancelLongPress()
+                    cancelLongPressTimer()
                     when {
                         dragMoved -> {
                             // A drag always wins, even if a long-press fired first.
@@ -416,7 +416,7 @@ class AssistiveTouchRoot(
     }
 
     private fun scheduleLongPress() {
-        cancelLongPress()
+        cancelLongPressTimer()
         if (store.longPressAction == SettingsStore.GESTURE_NONE) return
         val runnable = Runnable {
             if (dragging && !dragMoved && !longPressFired) {
@@ -429,7 +429,7 @@ class AssistiveTouchRoot(
         tapHandler.postDelayed(runnable, LONG_PRESS_MS)
     }
 
-    private fun cancelLongPress() {
+    private fun cancelLongPressTimer() {
         longPressRunnable?.let { tapHandler.removeCallbacks(it) }
         longPressRunnable = null
     }
