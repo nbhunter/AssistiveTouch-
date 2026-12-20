@@ -40,19 +40,28 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "==== last 100 lines of the build log ===="
-          tail -n 100 build-output.log || true
-          # Surface the first real error as an annotation (readable via the API).
-          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:|Caused by:" build-output.log | tr '\n' ' ' | cut -c1-600)
+          echo "==== compiler / gradle errors ===="
+          grep -E "^e: |^FAILURE:|What went wrong|Caused by:" build-output.log | head -60 || true
+          ERR_LINE=$(grep -m1 -E "^e: |error: |What went wrong|FAILURE:" build-output.log | tr '\n' ' ' | cut -c1-600)
           echo "::error title=Gradle build failed::${ERR_LINE:-see the job log}"
-          # Also post the tail as a PR comment when building from a PR.
+          # Post ALL compiler errors + log tail as a PR comment when from a PR.
           if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.event.pull_request.number }}" ]; then
             {
               echo "### ❌ CI build failed"
               echo ""
+              echo "<details><summary>Compiler errors</summary>"
+              echo ""
               echo '```'
-              tail -n 150 build-output.log || echo "(build-output.log missing)"
+              grep -E "^e: " build-output.log || echo "(no kotlin errors matched)"
               echo '```'
+              echo "</details>"
+              echo ""
+              echo "<details><summary>Log tail</summary>"
+              echo ""
+              echo '```'
+              tail -n 80 build-output.log || echo "(build-output.log missing)"
+              echo '```'
+              echo "</details>"
             } > failure.md
             gh pr comment "${{ github.event.pull_request.number }}" --body-file failure.md || true
           fi
