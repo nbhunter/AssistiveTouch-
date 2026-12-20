@@ -27,6 +27,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.assistivetouch.app.actions.ActionExecutor
 import com.assistivetouch.app.actions.ActionItem
+import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.service.AssistiveAccessibilityService
 import com.assistivetouch.app.service.AssistiveTouchService
 import com.assistivetouch.app.util.KeepAlive
@@ -88,7 +89,9 @@ class MainActivity : AppCompatActivity() {
 
         buildStatusSection()
         buildGeneralSection()
+        buildGesturesSection()
         buildActionsSection()
+        buildShortcutsSection()
         buildAboutSection()
 
         content.addView(
@@ -188,6 +191,63 @@ class MainActivity : AppCompatActivity() {
         content.addView(card)
     }
 
+    private fun buildGesturesSection() {
+        content.addView(sectionHeader(getString(R.string.settings_section_gestures)))
+        val card = card()
+
+        addValueRow(
+            card,
+            getString(R.string.gesture_double_tap),
+            gestureLabel(store.doubleTapAction),
+        ) {
+            showGesturePicker(getString(R.string.gesture_double_tap), store.doubleTapAction) {
+                store.doubleTapAction = it
+                buildUi()
+            }
+        }
+
+        addValueRow(
+            card,
+            getString(R.string.gesture_long_press),
+            gestureLabel(store.longPressAction),
+        ) {
+            showGesturePicker(getString(R.string.gesture_long_press), store.longPressAction) {
+                store.longPressAction = it
+                buildUi()
+            }
+        }
+
+        content.addView(card)
+    }
+
+    private fun gestureLabel(actionId: String): String =
+        if (actionId == SettingsStore.GESTURE_NONE) {
+            getString(R.string.gesture_none)
+        } else {
+            ActionItem.fromId(actionId)?.let { getString(it.label) } ?: getString(R.string.gesture_none)
+        }
+
+    private fun showGesturePicker(title: String, current: String, onSelect: (String) -> Unit) {
+        val ids = mutableListOf(SettingsStore.GESTURE_NONE)
+        ids.addAll(ActionItem.all.map { it.id })
+        val labels = ids.map { id ->
+            if (id == SettingsStore.GESTURE_NONE) {
+                getString(R.string.gesture_none)
+            } else {
+                getString(ActionItem.fromId(id)!!.label)
+            }
+        }
+        val checked = ids.indexOf(current).coerceAtLeast(0)
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
+                onSelect(ids[which])
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel) { dialog, _ -> dialog.dismiss() }
+            .show()
+    }
+
     private fun buildActionsSection() {
         content.addView(sectionHeader(getString(R.string.settings_section_actions)))
         val card = card()
@@ -200,6 +260,133 @@ class MainActivity : AppCompatActivity() {
         }
 
         content.addView(card)
+    }
+
+    private fun buildShortcutsSection() {
+        content.addView(sectionHeader(getString(R.string.settings_section_shortcuts)))
+        val card = card()
+
+        for (pkg in store.appShortcuts()) {
+            val label = MenuEntry.appLabel(this, pkg)
+            val row = newClickableRow()
+            row.setOnClickListener { confirmRemoveShortcut(pkg, label) }
+
+            row.addView(
+                ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    try {
+                        setImageDrawable(packageManager.getApplicationIcon(pkg))
+                    } catch (_: Throwable) {
+                        setImageResource(R.drawable.ic_status_overlay)
+                    }
+                },
+            )
+
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                setPadding(dp(12), 0, 0, 0)
+            }
+            texts.addView(
+                TextView(this).apply {
+                    text = label
+                    textSize = 16f
+                    setTextColor(labelColor())
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                },
+            )
+            texts.addView(
+                TextView(this).apply {
+                    text = pkg
+                    textSize = 12f
+                    setTextColor(secondaryColor())
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                },
+            )
+            row.addView(texts)
+
+            row.addView(
+                ImageView(this).apply {
+                    val d = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_action_close)?.mutate()
+                    d?.setTint(color(R.color.ios_red))
+                    setImageDrawable(d)
+                    layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+                },
+            )
+
+            card.addView(row)
+            addDivider(card)
+        }
+
+        val addRow = newClickableRow()
+        addRow.setOnClickListener { showAppPicker() }
+        addRow.addView(
+            TextView(this).apply {
+                text = getString(R.string.shortcut_add)
+                textSize = 16f
+                setTextColor(color(R.color.ios_blue))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            },
+        )
+        addRow.addView(
+            ImageView(this).apply {
+                val d = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_chevron_right)?.mutate()
+                d?.setTint(color(R.color.ios_blue))
+                setImageDrawable(d)
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+            },
+        )
+        card.addView(addRow)
+
+        content.addView(card)
+    }
+
+    private fun confirmRemoveShortcut(pkg: String, label: String) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.shortcut_remove_title)
+            .setMessage(getString(R.string.shortcut_remove_message, label))
+            .setPositiveButton(R.string.shortcut_remove_confirm) { _, _ ->
+                store.removeAppShortcut(pkg)
+                AssistiveTouchService.refresh(this)
+                buildUi()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showAppPicker() {
+        if (store.appShortcuts().size >= SettingsStore.MAX_APP_SHORTCUTS) {
+            Ui.toast(this, getString(R.string.shortcut_max, SettingsStore.MAX_APP_SHORTCUTS))
+            return
+        }
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+            .map { info ->
+                info.activityInfo.packageName to info.loadLabel(packageManager).toString()
+            }
+            .distinctBy { it.first }
+            .sortedBy { it.second.lowercase() }
+        if (apps.isEmpty()) {
+            Ui.toast(this, R.string.toast_app_launch_failed)
+            return
+        }
+        val labels = apps.map { it.second }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.shortcut_add)
+            .setItems(labels) { _, which ->
+                val pkg = apps[which].first
+                if (store.addAppShortcut(pkg)) {
+                    AssistiveTouchService.refresh(this)
+                    buildUi()
+                } else {
+                    Ui.toast(this, getString(R.string.shortcut_max, SettingsStore.MAX_APP_SHORTCUTS))
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun buildAboutSection() {
@@ -420,6 +607,43 @@ class MainActivity : AppCompatActivity() {
         wrap.addView(seek)
 
         card.addView(wrap)
+        addDivider(card)
+    }
+
+    /** iOS-style row: title on the left, current value + chevron on the right. */
+    private fun addValueRow(card: LinearLayout, title: String, value: String, onClick: () -> Unit) {
+        val row = newClickableRow()
+        row.setOnClickListener { onClick() }
+
+        row.addView(
+            TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTextColor(labelColor())
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                maxLines = 2
+            },
+        )
+        row.addView(
+            TextView(this).apply {
+                text = value
+                textSize = 14f
+                setTextColor(secondaryColor())
+                gravity = Gravity.END
+                maxLines = 1
+                setPadding(dp(8), 0, dp(4), 0)
+            },
+        )
+        row.addView(
+            ImageView(this).apply {
+                val d = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_chevron_right)?.mutate()
+                d?.setTint(secondaryColor())
+                setImageDrawable(d)
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+            },
+        )
+
+        card.addView(row)
         addDivider(card)
     }
 

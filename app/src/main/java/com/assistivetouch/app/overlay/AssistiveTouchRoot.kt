@@ -6,6 +6,9 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -15,6 +18,7 @@ import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import com.assistivetouch.app.SettingsStore
 import com.assistivetouch.app.actions.ActionItem
+import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.util.Ui
 import kotlin.math.hypot
 
@@ -59,7 +63,7 @@ class AssistiveTouchRoot(
     var onExpandStart: (() -> Unit)? = null
     var onCollapseEnd: (() -> Unit)? = null
     var onButtonMoved: (() -> Unit)? = null
-    var onActionSelected: ((ActionItem) -> Unit)? = null
+    var onActionSelected: ((MenuEntry) -> Unit)? = null
     var onEmptyMenu: (() -> Unit)? = null
 
     private var progress = 0f
@@ -76,6 +80,13 @@ class AssistiveTouchRoot(
     private var downBtnX = 0f
     private var downBtnY = 0f
     private var pressedItem = -1
+
+    // Gesture recognition (long-press + optional double-tap).
+    private val tapHandler = Handler(Looper.getMainLooper())
+    private var longPressRunnable: Runnable? = null
+    private var pendingSingleTap: Runnable? = null
+    private var lastTapAt = 0L
+    private var longPressFired = false
 
     private val scrimPaint = PaintFlagsWorkaround()
 
@@ -98,7 +109,7 @@ class AssistiveTouchRoot(
     fun applyConfig() {
         val size = Ui.dp(context, store.buttonSizeDp)
         buttonView.layoutParams = LayoutParams(size, size, Gravity.TOP or Gravity.START)
-        panelView.setItems(store.enabledActions())
+        panelView.setItems(MenuEntry.buildList(context, store))
         val (w, h) = panelView.desiredSize()
         panelView.layoutParams = LayoutParams(w, h, Gravity.TOP or Gravity.START)
         clampButton()
@@ -204,11 +215,17 @@ class AssistiveTouchRoot(
                 if (r > 0f && hypot(ev.x - (bx + r), ev.y - (by + r)) <= r * 1.25f) {
                     dragging = true
                     dragMoved = false
+                    longPressFired = false
                     downRawX = ev.rawX
                     downRawY = ev.rawY
                     downBtnX = btnX
                     downBtnY = btnY
                     buttonView.setPressVisual(true)
+                    // A second quick tap cancels the pending single-tap action
+                    // so it can be promoted to a double-tap instead.
+                    pendingSingleTap?.let { tapHandler.removeCallbacks(it) }
+                    pendingSingleTap = null
+                    scheduleLongPress()
                     return true
                 }
                 // Outside the orb → let the tap fall through to the app below.
@@ -264,12 +281,17 @@ class AssistiveTouchRoot(
                 if (dragging) {
                     dragging = false
                     buttonView.setPressVisual(false)
+                    cancelLongPressTimer()
                     when {
                         dragMoved -> {
+                            // A drag always wins, even if a long-press fired first.
                             snapToEdge()
                             savePosition()
                         }
-                        ev.actionMasked == MotionEvent.ACTION_UP -> toggleExpanded()
+                        longPressFired -> {
+                            // Long-press gesture already consumed this touch.
+                        }
+                        ev.actionMasked == MotionEvent.ACTION_UP -> handleOrbTap()
                     }
                     return true
                 }
@@ -367,11 +389,76 @@ class AssistiveTouchRoot(
         anim.start()
     }
 
+    // ------------------------------------------------------------- gestures
+
+    /** Single tap on the orb — opens the menu, or feeds double-tap detection. */
+    private fun handleOrbTap() {
+        if (store.doubleTapAction == SettingsStore.GESTURE_NONE) {
+            lastTapAt = 0L
+            toggleExpanded()
+            return
+        }
+        val now = SystemClock.uptimeMillis()
+        if (now - lastTapAt < DOUBLE_TAP_WINDOW_MS) {
+            pendingSingleTap?.let { tapHandler.removeCallbacks(it) }
+            pendingSingleTap = null
+            lastTapAt = 0L
+            performGesture(store.doubleTapAction)
+            return
+        }
+        lastTapAt = now
+        val runnable = Runnable {
+            pendingSingleTap = null
+            if (!dragging && !longPressFired) toggleExpanded()
+        }
+        pendingSingleTap = runnable
+        tapHandler.postDelayed(runnable, SINGLE_TAP_DELAY_MS)
+    }
+
+    private fun scheduleLongPress() {
+        cancelLongPressTimer()
+        if (store.longPressAction == SettingsStore.GESTURE_NONE) return
+        val runnable = Runnable {
+            if (dragging && !dragMoved && !longPressFired) {
+                longPressFired = true
+                buttonView.setPressVisual(false)
+                performGesture(store.longPressAction)
+            }
+        }
+        longPressRunnable = runnable
+        tapHandler.postDelayed(runnable, LONG_PRESS_MS)
+    }
+
+    private fun cancelLongPressTimer() {
+        longPressRunnable?.let { tapHandler.removeCallbacks(it) }
+        longPressRunnable = null
+    }
+
+    private fun performGesture(actionId: String) {
+        val item = ActionItem.fromId(actionId) ?: return
+        Ui.haptic(context, store.haptics, GESTURE_HAPTIC_MS)
+        onActionSelected?.invoke(
+            MenuEntry(id = item.id, label = context.getString(item.label), iconRes = item.icon),
+        )
+    }
+
+    override fun onDetachedFromWindow() {
+        tapHandler.removeCallbacksAndMessages(null)
+        longPressRunnable = null
+        pendingSingleTap = null
+        animator?.cancel()
+        super.onDetachedFromWindow()
+    }
+
     private fun haptic() = Ui.haptic(context, store.haptics)
 
     companion object {
         const val WINDOW_PAD_DP = 16
         private const val SCRIM_ALPHA = 0.32f
+        private const val LONG_PRESS_MS = 500L
+        private const val DOUBLE_TAP_WINDOW_MS = 330L
+        private const val SINGLE_TAP_DELAY_MS = 280L
+        private const val GESTURE_HAPTIC_MS = 25L
     }
 }
 

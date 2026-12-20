@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.graphics.Point
@@ -15,10 +17,13 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.assistivetouch.app.MainActivity
 import com.assistivetouch.app.R
 import com.assistivetouch.app.SettingsStore
 import com.assistivetouch.app.actions.ActionExecutor
+import com.assistivetouch.app.actions.ActionItem
+import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.overlay.AssistiveTouchRoot
 import com.assistivetouch.app.util.KeepAlive
 import com.assistivetouch.app.util.Ui
@@ -36,6 +41,9 @@ class AssistiveTouchService : android.app.Service() {
     companion object {
         const val CHANNEL_ID = "assistive_touch_service"
         private const val NOTIFICATION_ID = 4210
+
+        /** Notification action: turn the button off from the shade. */
+        const val ACTION_HIDE = "com.assistivetouch.app.action.HIDE"
 
         @Volatile
         var instance: AssistiveTouchService? = null
@@ -79,6 +87,25 @@ class AssistiveTouchService : android.app.Service() {
     private var padPx = 0
     private var buttonPx = 0
 
+    /**
+     * Self-heal: aggressive OEMs sometimes drop the overlay window while the
+     * service survives — re-add it the moment the screen turns on or unlocks.
+     */
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent?) {
+            try {
+                if (!Settings.canDrawOverlays(this@AssistiveTouchService)) return
+                if (root == null) {
+                    addOverlay()
+                } else {
+                    refreshOverlay()
+                }
+            } catch (_: Throwable) {
+                // never crash over a self-heal attempt
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -91,9 +118,29 @@ class AssistiveTouchService : android.app.Service() {
         startAsForeground()
         addOverlay()
         KeepAlive.schedule(this)
+
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                screenReceiver,
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_USER_PRESENT)
+                },
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        } catch (_: Throwable) {
+            // Receiver is a bonus; the alarm keep-alive still covers us.
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_HIDE) {
+            store.enabled = false
+            KeepAlive.cancel(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return START_NOT_STICKY
@@ -105,6 +152,26 @@ class AssistiveTouchService : android.app.Service() {
             refreshOverlay()
         }
         return START_STICKY
+    }
+
+    /** Run a menu entry: a system action or an app shortcut. */
+    private fun executeMenuEntry(entry: MenuEntry) {
+        ActionItem.fromId(entry.id)?.let { item ->
+            ActionExecutor.execute(this, item)
+            return
+        }
+        val pkg = entry.packageName ?: return
+        try {
+            val launch = packageManager.getLaunchIntentForPackage(pkg)
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launch)
+            } else {
+                Ui.toast(this, R.string.toast_app_launch_failed)
+            }
+        } catch (_: Throwable) {
+            Ui.toast(this, R.string.toast_app_launch_failed)
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -128,6 +195,11 @@ class AssistiveTouchService : android.app.Service() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        try {
+            unregisterReceiver(screenReceiver)
+        } catch (_: Throwable) {
+            // already unregistered
+        }
         removeOverlay()
         KeepAlive.schedule(this) // if the user still wants it, an alarm revives it
         super.onDestroy()
@@ -150,7 +222,7 @@ class AssistiveTouchService : android.app.Service() {
         overlay.onExpandStart = { switchWindow(true) }
         overlay.onCollapseEnd = { switchWindow(false) }
         overlay.onButtonMoved = { moveWindowToButton() }
-        overlay.onActionSelected = { item -> ActionExecutor.execute(this, item) }
+        overlay.onActionSelected = { entry -> executeMenuEntry(entry) }
         overlay.onEmptyMenu = { openMainActivity() }
 
         try {
@@ -349,11 +421,25 @@ class AssistiveTouchService : android.app.Service() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val settingsIntent = PendingIntent.getActivity(
+            this,
+            1,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val hideIntent = PendingIntent.getService(
+            this,
+            2,
+            Intent(this, AssistiveTouchService::class.java).setAction(ACTION_HIDE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_ring)
             .setContentTitle(getString(R.string.notification_title))
             .setContentText(getString(R.string.notification_text))
             .setContentIntent(contentIntent)
+            .addAction(R.drawable.ic_status_overlay, getString(R.string.notif_action_settings), settingsIntent)
+            .addAction(R.drawable.ic_action_close, getString(R.string.notif_action_hide), hideIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

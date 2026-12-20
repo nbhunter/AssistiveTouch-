@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- বাংলা অনুবাদ (Bengali localization) -->
+<resources>
+    <string name="app_name">AssistiveTouch</string>
+    <string name="app_tagline">লিকোয়িড গ্লাস ফ্লোটিং বাটন</string>
+    <string name="app_version">সংস্করণ %1$s</string>
+    <string name="app_made_with">অ্যান্ড্রয়েডের জন্য ❤️ দিয়ে তৈরি · iOS থেকে অনুপ্রাণিত</string>
+
+    <!-- Accessibility service -->
+    <string name="accessibility_service_label">AssistiveTouch অ্যাকশন</string>
+    <string name="accessibility_service_description">ফ্লোটিং বাটন থেকে হোম, ব্যাক, সাম্প্রতিক, লক স্ক্রিন, কন্ট্রোল সেন্টার ও স্ক্রিনশটের মতো সিস্টেম অ্যাকশন সম্পাদন করতে AssistiveTouch-কে অনুমতি দেয়। কোনো স্ক্রিন কন্টেন্ট পড়া বা সংরক্ষণ করা হয় না।</string>
+
+    <!-- Foreground service notification -->
+    <string name="notification_channel_name">AssistiveTouch সার্ভিস</string>
+    <string name="notification_channel_desc">ফ্লোটিং বাটনটি চালু রাখে</string>
+    <string name="notification_title">AssistiveTouch চালু আছে</string>
+    <string name="notification_text">সেটিংস খুলতে ট্যাপ করুন</string>
+
+    <!-- Settings screen -->
+    <string name="settings_section_status">সেটআপ</string>
+    <string name="settings_section_general">সাধারণ</string>
+    <string name="settings_section_gestures">জেসচার</string>
+    <string name="settings_section_actions">অ্যাকশন</string>
+    <string name="settings_section_shortcuts">শর্টকাট</string>
+    <string name="settings_section_about">সম্পর্কে</string>
+
+    <string name="status_overlay_title">ফ্লোটিং বাটন</string>
+    <string name="status_overlay_subtitle">অন্য অ্যাপের উপর প্রদর্শন</string>
+    <string name="status_accessibility_title">সিস্টেম অ্যাকশন</string>
+    <string name="status_accessibility_subtitle">অ্যাক্সেসিবিলিটি সার্ভিস</string>
+    <string name="status_notifications_title">নোটিফিকেশন</string>
+    <string name="status_notifications_subtitle">সার্ভিস রিমাইন্ডার</string>
+    <string name="status_battery_title">ব্যাটারি</string>
+    <string name="status_battery_subtitle">ব্যাটারি অপ্টিমাইজেশন উপেক্ষা করুন</string>
+
+    <string name="granted">দেওয়া হয়েছে</string>
+    <string name="not_granted">সেট করুন</string>
+    <string name="enabled_word">চালু</string>
+    <string name="off_word">বন্ধ</string>
+
+    <string name="switch_enable_title">AssistiveTouch চালু করুন</string>
+    <string name="switch_enable_subtitle">ফ্লোটিং বাটন দেখান</string>
+    <string name="switch_boot_title">রিবুটের পরে চালু হোক</string>
+    <string name="switch_boot_subtitle">বুট হলে স্বয়ংক্রিয়ভাবে চালু হবে</string>
+    <string name="switch_haptics_title">হ্যাপটিক ফিডব্যাক</string>
+    <string name="switch_haptics_subtitle">ট্যাপে কম্পন</string>
+
+    <string name="slider_size_title">বাটনের আকার</string>
+    <string name="slider_opacity_title">স্বচ্ছতা</string>
+    <string name="slider_value_dp">%1$d ডিপি</string>
+    <string name="slider_value_percent">%1$d%%</string>
+
+    <!-- Gestures -->
+    <string name="gesture_double_tap">ডাবল ট্যাপ</string>
+    <string name="gesture_long_press">লং প্রেস</string>
+    <string name="gesture_none">বন্ধ</string>
+
+    <!-- App shortcuts -->
+    <string name="shortcut_add">অ্যাপ শর্টকাট যোগ করুন…</string>
+    <string name="shortcut_max">সর্বোচ্চ %1$dটি অ্যাপ শর্টকাট যোগ করা যায়</string>
+    <string name="shortcut_remove_title">শর্টকাট মুছবেন?</string>
+    <string name="shortcut_remove_message">AssistiveTouch মেনু থেকে %1$s মুছে ফেলবেন?</string>
+    <string name="shortcut_remove_confirm">মুছুন</string>
+    <string name="shortcut_added">মেনুতে যোগ হয়েছে</string>
+
+    <!-- Quick settings tile -->
+    <string name="tile_label">AssistiveTouch</string>
+
+    <!-- Notification actions -->
+    <string name="notif_action_settings">সেটিংস</string>
+    <string name="notif_action_hide">বাটন লুকান</string>
+
+    <string name="toast_app_launch_failed">এই অ্যাপটি খোলা যায়নি</string>
+
+    <!-- Menu actions -->
+    <string name="action_home">হোম</string>
+    <string name="action_back">ব্যাক</string>
+    <string name="action_recents">সাম্প্রতিক</string>
+    <string name="action_notifications">নোটিফিকেশন</string>
+    <string name="action_quick_settings">কন্ট্রোল সেন্টার</string>
+    <string name="action_lock">লক স্ক্রিন</string>
+    <string name="action_screenshot">স্ক্রিনশট</string>
+    <string name="action_volume_up">ভলিউম বাড়াও</string>
+    <string name="action_volume_down">ভলিউম কমাও</string>
+
+    <!-- About -->
+    <string name="about_github">GitHub-এ স্টার দিন</string>
+    <string name="about_github_subtitle">github.com/nbhunter/AssistiveTouch-</string>
+    <string name="about_license">লাইসেন্স</string>
+    <string name="about_license_subtitle">MIT</string>
+
+    <!-- Toasts -->
+    <string name="toast_overlay_needed">AssistiveTouch-এর জন্য "অন্য অ্যাপের উপর প্রদর্শন" অনুমতি দিন</string>
+    <string name="toast_accessibility_needed">সিস্টেম অ্যাকশন ব্যবহার করতে AssistiveTouch অ্যাক্সেসিবিলিটি সার্ভিস চালু করুন</string>
+    <string name="toast_action_unavailable">এই অ্যাকশনটির জন্য নতুন অ্যান্ড্রয়েড সংস্করণ প্রয়োজন</string>
+    <string name="toast_screenshot_taken">স্ক্রিনশট সংরক্ষিত হয়েছে</string>
+    <string name="toast_notif_asked">সার্ভিসটি না মারাতে নোটিফিকেশনের অনুমতি দিন</string>
+</resources>

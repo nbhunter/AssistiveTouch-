@@ -50,6 +50,43 @@ class SettingsStore(context: Context) {
     val hasSavedPosition: Boolean
         get() = prefs.contains(KEY_POS_X) && prefs.contains(KEY_POS_Y)
 
+    /**
+     * Gesture performed on the orb while collapsed: an [ActionItem].id or
+     * [GESTURE_NONE]. Double-tap delays the single-tap menu open slightly
+     * only while it is configured.
+     */
+    var doubleTapAction: String
+        get() = prefs.getString(KEY_DOUBLE_TAP, GESTURE_NONE) ?: GESTURE_NONE
+        set(value) = prefs.edit().putString(KEY_DOUBLE_TAP, value).apply()
+
+    var longPressAction: String
+        get() = prefs.getString(KEY_LONG_PRESS, GESTURE_NONE) ?: GESTURE_NONE
+        set(value) = prefs.edit().putString(KEY_LONG_PRESS, value).apply()
+
+    /** Ordered package names of app shortcuts shown in the menu. */
+    fun appShortcuts(): List<String> =
+        prefs.getString(KEY_SHORTCUTS, "")
+            ?.split(",")
+            ?.filter { it.isNotBlank() }
+            ?: emptyList()
+
+    /** @return false when the cap ([MAX_APP_SHORTCUTS]) is reached. */
+    fun addAppShortcut(packageName: String): Boolean {
+        val list = appShortcuts().toMutableList()
+        if (list.contains(packageName)) return true
+        if (list.size >= MAX_APP_SHORTCUTS) return false
+        list.add(packageName)
+        prefs.edit().putString(KEY_SHORTCUTS, list.joinToString(",")).apply()
+        return true
+    }
+
+    fun removeAppShortcut(packageName: String) {
+        val list = appShortcuts().toMutableList()
+        if (list.remove(packageName)) {
+            prefs.edit().putString(KEY_SHORTCUTS, list.joinToString(",")).apply()
+        }
+    }
+
     /** Ids of the actions shown inside the menu, in display order. */
     fun enabledActionIds(): Set<String> {
         val saved = prefs.getStringSet(KEY_ACTIONS, null)
@@ -83,6 +120,14 @@ class SettingsStore(context: Context) {
         private const val KEY_POS_X = "button_x"
         private const val KEY_POS_Y = "button_y"
         private const val KEY_ACTIONS = "enabled_actions"
+        private const val KEY_DOUBLE_TAP = "gesture_double_tap"
+        private const val KEY_LONG_PRESS = "gesture_long_press"
+        private const val KEY_SHORTCUTS = "app_shortcuts"
+
+        /** Sentinel id meaning "gesture disabled". */
+        const val GESTURE_NONE = "none"
+
+        const val MAX_APP_SHORTCUTS = 4
 
         const val MIN_SIZE_DP = 44
         const val MAX_SIZE_DP = 80

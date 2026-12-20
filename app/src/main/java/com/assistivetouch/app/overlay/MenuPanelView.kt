@@ -6,8 +6,9 @@ import android.graphics.Outline
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
+import com.assistivetouch.app.R
 import com.assistivetouch.app.SettingsStore
-import com.assistivetouch.app.actions.ActionItem
+import com.assistivetouch.app.actions.MenuEntry
 import com.assistivetouch.app.util.Ui
 import kotlin.math.ceil
 
@@ -20,7 +21,7 @@ import kotlin.math.ceil
  */
 class MenuPanelView(context: Context, private val store: SettingsStore) : android.view.View(context) {
 
-    var items: List<ActionItem> = emptyList()
+    var items: List<MenuEntry> = emptyList()
         private set
 
     private var cellRects: List<RectF> = emptyList()
@@ -77,7 +78,7 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
         return w to h
     }
 
-    fun setItems(newItems: List<ActionItem>) {
+    fun setItems(newItems: List<MenuEntry>) {
         items = newItems
         rebuildLayout()
         requestLayout()
@@ -101,10 +102,12 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
             val top = padPx + row * (cellH + gapY)
             RectF(left.toFloat(), top.toFloat(), (left + cellW).toFloat(), (top + cellH).toFloat())
         }
-        iconDrawables = items.map { item ->
-            ContextCompat.getDrawable(context, item.icon)?.mutate()?.apply {
-                setTint(0xFFFFFFFF.toInt())
-            } ?: ContextCompat.getDrawable(context, item.icon)!!
+        iconDrawables = items.map { entry ->
+            val icon = entry.loadIcon(context)?.mutate()
+            if (icon != null && !entry.isApp) {
+                icon.setTint(0xFFFFFFFF.toInt())
+            }
+            icon ?: ContextCompat.getDrawable(context, R.drawable.ic_status_overlay)!!
         }
     }
 
@@ -169,7 +172,7 @@ class MenuPanelView(context: Context, private val store: SettingsStore) : androi
             val labelTop = cell.top + chipR * 2 + dp(9f)
             val baseline = labelTop - labelPaint.ascent()
             canvas.drawText(
-                context.getString(items[i].label),
+                items[i].label,
                 cell.centerX(),
                 baseline,
                 labelPaint,
