@@ -78,17 +78,39 @@ jobs:
         env:
           KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          # Normalised (lowercase, no colons) SHA-256 of keystore/release-signing.p12
+          EXPECTED_N="e5642d8e7932c9ae0deaf0cb072cdae2fb2009dcecfdc9c9b0dbb9fcf63b3b4f"
+
           if [ -n "$KS_B64" ]; then
             echo "Custom keystore secret in use — committed-keystore check skipped."
             exit 0
           fi
-          CERT_SHA256=$(keytool -printcert -jarfile app/build/outputs/apk/release/app-release.apk \
-            | grep -m1 "SHA256:" | awk '{print $2}')
-          EXPECTED="E5:64:2D:8E:79:32:C9:AE:0D:EA:F0:CB:07:2C:DA:E2:FB:20:09:DC:EC:FD:C9:C9:B0:DB:B9:FC:F6:3B:3B:4F"
-          echo "APK signer SHA-256:    $CERT_SHA256"
-          echo "Committed keystore:    $EXPECTED"
-          if [ "$CERT_SHA256" != "$EXPECTED" ]; then
-            echo "::error title=Wrong signing key::APK signer does not match keystore/release-signing.p12 — updates would fail to install over existing releases."
+
+          # Preferred: apksigner (canonical, reads v1+v2+v3 signer blocks).
+          CERT_N=""
+          RAW=""
+          APKSIGNER=$(find "${ANDROID_HOME:-/opt/android-sdk}/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -n "$APKSIGNER" ] && [ -f "$APK" ]; then
+            RAW=$("$APKSIGNER" verify --print-certs "$APK" 2>&1 || true)
+            CERT_N=$(echo "$RAW" | grep -m1 "certificate SHA-256 digest:" | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          fi
+
+          # Fallback: keytool (v1 JAR signer only).
+          if [ -z "$CERT_N" ] && [ -f "$APK" ]; then
+            RAW=$(keytool -printcert -jarfile "$APK" 2>&1 || true)
+            CERT_N=$(echo "$RAW" | grep -m1 "SHA256:" | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          fi
+
+          INFO=$(cat app/build/signing-info.txt 2>/dev/null || echo "signing-info.txt missing")
+          echo "APK signer SHA-256: $CERT_N"
+          echo "Expected:           $EXPECTED_N"
+          echo "$INFO"
+
+          if [ "$CERT_N" != "$EXPECTED_N" ]; then
+            {
+              echo "::error title=Wrong signing key::APK signer does not match keystore/release-signing.p12 — updates would fail to install. | got=${CERT_N:-<none>} expected=$EXPECTED_N | $INFO | tool-output=$(echo "$RAW" | tr '\n' ' ' | cut -c1-400)"
+            }
             exit 1
           fi
           echo "Signed with the committed stable keystore — updates will install over previous releases."
