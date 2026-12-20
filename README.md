@@ -26,16 +26,30 @@
 | 🫧 **Fully Liquid Glass UI** | Every surface — orb, menu, chips — is hand-painted glass: radial sheen, specular arcs, refractive borders, real cross-window blur on Android 12+. |
 | 📱 **100 % iOS design** | Iconic AssistiveTouch orb, dark frosted menu squircle, grouped inset settings with iOS toggles, sliders and checkmarks. |
 | 🎈 **Draggable floating button** | Grab the orb anywhere, fling it to either edge — it springs into place and remembers its position. |
+| 🎯 **Gestures** | Assign **double-tap** and **long-press** on the orb to any action (screenshot, lock, …) — single tap still opens the menu. |
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
+| 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
-| 🔋 **Always alive** | Foreground service + `START_STICKY` + 15-min keep-alive alarm + swipe-away recovery. |
+| 🟦 **Quick Settings tile** | Toggle the button straight from the status bar shade, like a first-class system control. |
+| 🔔 **Notification actions** | *Settings* and *Hide button* actions live in the persistent notification. |
+| 🔋 **Always alive** | Foreground service + `START_STICKY` + 15-min keep-alive alarm + swipe-away recovery + screen-on self-heal. |
 | 🚀 **Boots itself** | `BOOT_COMPLETED` receiver restores the button the moment the phone turns on — nothing to do manually. |
 | 🌗 **Dark mode native** | Follows the system theme everywhere, including the overlay. |
-| 🔔 **Battery friendly** | Optional battery-optimization exemption prompt; no wakelocks, no polling loops. |
+| 🌏 **English + বাংলা** | Full Bengali localization for Bangladeshi users. |
+| 🔋 **Battery friendly** | Optional battery-optimization exemption prompt; no wakelocks, no polling loops. |
 
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.1.0
+
+- 🎯 **Gestures** — double-tap & long-press on the orb, each mapped to any action
+- 📲 **App shortcuts** — up to 4 favorite apps inside the menu, with their real icons
+- 🟦 **Quick Settings tile** — one-tap toggle from the notification shade
+- 🔔 **Notification actions** — *Settings* / *Hide button* right in the shade
+- 🔄 **Screen-on self-heal** — the overlay re-attaches itself after OEM killers
+- 🌏 **বাংলা (Bengali) localization** — complete Bengali UI
 
 ## 📥 Download
 
@@ -77,18 +91,21 @@ app opened ──────────┘        └── respects: master s
 ```
 app/src/main/java/com/assistivetouch/app/
 ├── MainActivity.kt                 # iOS grouped settings screen
-├── SettingsStore.kt                # preferences (size, opacity, actions, position)
+├── SettingsStore.kt                # preferences (size, gestures, actions, shortcuts…)
 ├── actions/
 │   ├── ActionItem.kt               # menu actions (id, label, icon, min API)
+│   ├── MenuEntry.kt                # menu model: system action or app shortcut
 │   └── ActionExecutor.kt           # global actions, volume, settings deep-links
 ├── overlay/
-│   ├── AssistiveTouchRoot.kt       # touch, drag, expand/collapse state machine
+│   ├── AssistiveTouchRoot.kt       # touch, drag, gestures, expand/collapse state machine
 │   ├── LiquidGlass.kt              # canvas painters for the glass surfaces
 │   ├── GlassButtonView.kt          # the floating orb
 │   └── MenuPanelView.kt            # frosted menu grid with staggered pop-in
 ├── service/
-│   ├── AssistiveTouchService.kt    # foreground service + window management
+│   ├── AssistiveTouchService.kt    # foreground service + window management + self-heal
 │   └── AssistiveAccessibilityService.kt
+├── tile/
+│   └── AssistiveTileService.kt     # Quick Settings toggle tile
 └── receiver/
     ├── BootReceiver.kt             # auto-start on boot / update
     └── KeepAliveReceiver.kt        # periodic liveness check

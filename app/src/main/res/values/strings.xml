@@ -18,7 +18,9 @@
     <!-- Settings screen -->
     <string name="settings_section_status">SETUP</string>
     <string name="settings_section_general">GENERAL</string>
+    <string name="settings_section_gestures">GESTURES</string>
     <string name="settings_section_actions">ACTIONS</string>
+    <string name="settings_section_shortcuts">SHORTCUTS</string>
     <string name="settings_section_about">ABOUT</string>
 
     <string name="status_overlay_title">Floating button</string>
@@ -46,6 +48,28 @@
     <string name="slider_opacity_title">Opacity</string>
     <string name="slider_value_dp">%1$d dp</string>
     <string name="slider_value_percent">%1$d%%</string>
+
+    <!-- Gestures -->
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_long_press">Long press</string>
+    <string name="gesture_none">Off</string>
+
+    <!-- App shortcuts -->
+    <string name="shortcut_add">Add app shortcut…</string>
+    <string name="shortcut_max">You can add up to %1$d app shortcuts</string>
+    <string name="shortcut_remove_title">Remove shortcut?</string>
+    <string name="shortcut_remove_message">Remove %1$s from the AssistiveTouch menu?</string>
+    <string name="shortcut_remove_confirm">Remove</string>
+    <string name="shortcut_added">Added to the menu</string>
+
+    <!-- Quick settings tile -->
+    <string name="tile_label">AssistiveTouch</string>
+
+    <!-- Notification actions -->
+    <string name="notif_action_settings">Settings</string>
+    <string name="notif_action_hide">Hide button</string>
+
+    <string name="toast_app_launch_failed">Couldn\'t open this app</string>
 
     <!-- Menu actions -->
     <string name="action_home">Home</string>
