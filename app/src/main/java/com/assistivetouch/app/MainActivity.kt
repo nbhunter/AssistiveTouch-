@@ -109,8 +109,7 @@ class MainActivity : AppCompatActivity() {
                 val tool = tools[which]
                 Toolbox.pendingInput = text
                 store.recordToolUsage(tool.id)
-                switchTab(0)
-                tool.show(this)
+                Toolbox.open(this@MainActivity, tool)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -358,7 +357,7 @@ class MainActivity : AppCompatActivity() {
             if (ripple != 0) foreground = ContextCompat.getDrawable(this@MainActivity, ripple)
             setOnClickListener {
                 store.recordToolUsage(tool.id)
-                tool.show(this@MainActivity)
+                Toolbox.open(this@MainActivity, tool)
             }
         }
         // iOS-style squircle icon tile (Settings.app glyph style)
@@ -420,17 +419,20 @@ class MainActivity : AppCompatActivity() {
 
         // Quick links card
         val card = card()
-        addInfoRow(card, getString(R.string.about_page_title), getString(R.string.about_page_subtitle)) {
+        addIconRow(card, R.drawable.ic_row_info, 0xFF00ACC1.toInt(),
+            getString(R.string.about_page_title), subtitle = getString(R.string.about_page_subtitle)) {
             startActivity(Intent(this, AboutActivity::class.java))
         }
-        addInfoRow(card, getString(R.string.about_github), getString(R.string.about_github_subtitle)) {
+        addIconRow(card, R.drawable.ic_tool_url, 0xFF24292E.toInt(),
+            getString(R.string.about_github), subtitle = getString(R.string.about_github_subtitle)) {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/nbhunter/AssistiveTouch-")))
             } catch (_: Throwable) {
                 // no browser
             }
         }
-        addInfoRow(card, getString(R.string.about_license), getString(R.string.about_license_subtitle)) { null }
+        addIconRow(card, R.drawable.ic_tool_password, 0xFF8E8E93.toInt(),
+            getString(R.string.about_license), subtitle = getString(R.string.about_license_subtitle))
 
         val versionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -664,7 +666,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.orb_style_neon),
             getString(R.string.orb_style_minimal),
         )
-        addValueRow(card, getString(R.string.orb_style_title), styles[store.orbStyle]) {
+        addIconRow(card, R.drawable.ic_row_orb, 0xFF00ACC1.toInt(),
+            getString(R.string.orb_style_title), value = styles[store.orbStyle]) {
             showSingleChoice(getString(R.string.orb_style_title), styles, store.orbStyle) {
                 store.orbStyle = it
                 AssistiveTouchService.refresh(this)
@@ -680,7 +683,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.accent_orange),
             getString(R.string.accent_white),
         )
-        addValueRow(card, getString(R.string.accent_title), accents[store.accentIndex]) {
+        addIconRow(card, R.drawable.ic_tool_color, 0xFFAF52DE.toInt(),
+            getString(R.string.accent_title), value = accents[store.accentIndex]) {
             showSingleChoice(getString(R.string.accent_title), accents, store.accentIndex) {
                 store.accentIndex = it
                 AssistiveTouchService.refresh(this)
@@ -692,7 +696,8 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.menu_style_full),
             getString(R.string.menu_style_compact),
         )
-        addValueRow(card, getString(R.string.menu_style_title), menuStyles[store.menuStyle]) {
+        addIconRow(card, R.drawable.ic_row_grid, 0xFF34C759.toInt(),
+            getString(R.string.menu_style_title), value = menuStyles[store.menuStyle]) {
             showSingleChoice(getString(R.string.menu_style_title), menuStyles, store.menuStyle) {
                 store.menuStyle = it
                 AssistiveTouchService.refresh(this)
@@ -787,13 +792,16 @@ class MainActivity : AppCompatActivity() {
         content.addView(sectionHeader(getString(R.string.settings_section_data)))
         val card = card()
 
-        addValueRow(card, getString(R.string.data_export), "") {
+        addIconRow(card, R.drawable.ic_row_export, 0xFF34C759.toInt(),
+            getString(R.string.data_export)) {
             exportLauncher.launch("assistivetouch-settings.json")
         }
-        addValueRow(card, getString(R.string.data_import), "") {
+        addIconRow(card, R.drawable.ic_row_import, 0xFF00ACC1.toInt(),
+            getString(R.string.data_import)) {
             importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
         }
-        addValueRow(card, getString(R.string.update_row_title), updateDisplayValue()) {
+        addIconRow(card, R.drawable.ic_row_update, 0xFFFF9F0A.toInt(),
+            getString(R.string.update_row_title), value = updateDisplayValue()) {
             checkForUpdate(userTriggered = true)
         }
 
@@ -1458,6 +1466,97 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
             },
         )
+
+        card.addView(row)
+        addDivider(card)
+    }
+
+    /**
+     * Settings.app-style row (iOS 18/26): white glyph on a rounded
+     * single-colour tile, title (+ optional subtitle), trailing value,
+     * chevron. One colour per row, glyph roughly half the tile.
+     */
+    private fun addIconRow(
+        card: LinearLayout,
+        iconRes: Int,
+        iconColor: Int,
+        title: String,
+        subtitle: String? = null,
+        value: String? = null,
+        onClick: (() -> Unit)? = null,
+    ) {
+        val row = if (onClick != null) newClickableRow() else LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+        }
+        if (onClick != null) row.setOnClickListener { onClick() }
+
+        row.addView(
+            ImageView(this).apply {
+                val d = ContextCompat.getDrawable(this@MainActivity, iconRes)?.mutate()
+                d?.setTint(0xFFFFFFFF.toInt())
+                setImageDrawable(d)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(8).toFloat()
+                    setColor(iconColor)
+                }
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+            },
+        )
+
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(12)
+            }
+        }
+        texts.addView(
+            TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTextColor(labelColor())
+                maxLines = 2
+            },
+        )
+        if (subtitle != null) {
+            texts.addView(
+                TextView(this).apply {
+                    text = subtitle
+                    textSize = 13f
+                    setTextColor(secondaryColor())
+                    maxLines = 1
+                    setPadding(0, dp(1), 0, 0)
+                },
+            )
+        }
+        row.addView(texts)
+
+        if (value != null) {
+            row.addView(
+                TextView(this).apply {
+                    text = value
+                    textSize = 14f
+                    setTextColor(secondaryColor())
+                    gravity = Gravity.END
+                    maxLines = 1
+                    setPadding(dp(8), 0, dp(4), 0)
+                },
+            )
+        }
+        if (onClick != null) {
+            row.addView(
+                ImageView(this).apply {
+                    val d = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_chevron_right)?.mutate()
+                    d?.setTint(secondaryColor())
+                    setImageDrawable(d)
+                    layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+                },
+            )
+        }
 
         card.addView(row)
         addDivider(card)

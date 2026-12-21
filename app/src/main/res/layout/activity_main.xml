@@ -72,20 +72,27 @@
         </ScrollView>
     </FrameLayout>
 
-    <!-- iOS-style hairline above the tab bar -->
-    <View
+    <!-- iOS 26 floating capsule tab bar: inset from the edges, glass card
+         with a 1dp hairline, brand-blue selection, no stacked hairline view -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/separator" />
+        android:layout_height="66dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="8dp">
 
-    <!-- Bottom tab bar: Tools · Settings · About -->
-    <LinearLayout
-        android:id="@+id/bottom_bar"
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:background="@color/card_bg"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp" />
+        <LinearLayout
+            android:id="@+id/bottom_bar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_tab_bar"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp" />
+    </FrameLayout>
 </LinearLayout>

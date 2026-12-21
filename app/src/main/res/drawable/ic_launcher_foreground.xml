@@ -4,13 +4,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- White AssistiveTouch ring, centered inside the adaptive icon safe zone -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M30,54a24,24 0 1,0 48,0a24,24 0 1,0 -48,0"
-        android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="7" />
+    <!-- Water droplet: GlassKit's single focus point -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M47,54a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
+        android:pathData="M54,28 C54,28 36,50 36,62 a18,18 0 0 0 36,0 C72,50 54,28 54,28 Z" />
+    <!-- specular shine -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M47,54 a7,9 0 0 1 5,-9 a10,12 0 0 0 -5,9 z" />
 </vector>
