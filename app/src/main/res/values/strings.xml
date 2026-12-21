@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">AssistiveTouch</string>
-    <string name="app_tagline">Liquid Glass floating button</string>
+    <string name="app_name">GlassKit</string>
+    <string name="app_tagline">Free water liquid glass toolkit</string>
     <string name="app_version">Version %1$s</string>
     <string name="app_made_with">Made with ❤️ for Android · Inspired by iOS</string>
 
     <!-- Accessibility service -->
-    <string name="accessibility_service_label">AssistiveTouch actions</string>
-    <string name="accessibility_service_description">Lets AssistiveTouch perform system actions such as Home, Back, Recents, Lock screen, Quick Settings and screenshots from the floating button. No screen content is read or collected.</string>
+    <string name="accessibility_service_label">GlassKit actions</string>
+    <string name="accessibility_service_description">Lets GlassKit perform system actions such as Home, Back, Recents, Lock screen, Quick Settings and screenshots from the floating button. No screen content is read or collected.</string>
 
     <!-- Foreground service notification -->
-    <string name="notification_channel_name">AssistiveTouch service</string>
+    <string name="notification_channel_name">GlassKit service</string>
     <string name="notification_channel_desc">Keeps the floating button alive</string>
-    <string name="notification_title">AssistiveTouch is on</string>
+    <string name="notification_title">GlassKit is on</string>
     <string name="notification_text">Tap to open settings</string>
 
     <!-- Settings screen -->
@@ -41,7 +41,7 @@
     <string name="enabled_word">Enabled</string>
     <string name="off_word">Off</string>
 
-    <string name="switch_enable_title">Enable AssistiveTouch</string>
+    <string name="switch_enable_title">Enable GlassKit</string>
     <string name="switch_enable_subtitle">Show the floating button</string>
     <string name="switch_boot_title">Start after reboot</string>
     <string name="switch_boot_subtitle">Turn on automatically at boot</string>
@@ -103,12 +103,12 @@
     <string name="shortcut_add">Add app shortcut…</string>
     <string name="shortcut_max">You can add up to %1$d app shortcuts</string>
     <string name="shortcut_remove_title">Remove shortcut?</string>
-    <string name="shortcut_remove_message">Remove %1$s from the AssistiveTouch menu?</string>
+    <string name="shortcut_remove_message">Remove %1$s from the GlassKit menu?</string>
     <string name="shortcut_remove_confirm">Remove</string>
     <string name="shortcut_added">Added to the menu</string>
 
     <!-- Quick settings tile -->
-    <string name="tile_label">AssistiveTouch</string>
+    <string name="tile_label">GlassKit</string>
 
     <!-- Notification actions -->
     <string name="notif_action_settings">Settings</string>
@@ -128,13 +128,12 @@
     <string name="action_volume_down">Volume Down</string>
     <string name="action_mute">Mute</string>
     <string name="action_torch">Flashlight</string>
-    <string name="action_ai">AI Assistant</string>
 
     <string name="slider_brightness_title">Brightness</string>
     <string name="brightness_grant">Tap to grant</string>
     <string name="desc_move_up">Move up</string>
     <string name="desc_move_down">Move down</string>
-    <string name="smart_order_title">AI smart order — learns your habits</string>
+    <string name="smart_order_title">Smart order — learns your habits</string>
 
     <string name="about_page_title">About &amp; developer</string>
     <string name="about_page_subtitle">GitHub profile, bio and stats</string>
@@ -142,7 +141,7 @@
     <string name="about_followers">Followers</string>
     <string name="about_following">Following</string>
     <string name="about_open_profile">Open GitHub profile</string>
-    <string name="about_dev_bio_default">Developer of AssistiveTouch</string>
+    <string name="about_dev_bio_default">Developer of GlassKit</string>
     <string name="about_loading">Loading profile…</string>
 
     <string name="update_row_title">App update</string>
@@ -157,11 +156,11 @@
     <string name="update_install_hint">Allow installs from this source, then tap Update again</string>
     <string name="update_later">Later</string>
 
-    <string name="hero_tagline">iPhone-style Liquid Glass control, floating over everything</string>
+    <string name="hero_tagline">Free water liquid glass toolkit — tools, control &amp; more</string>
+    <string name="tools_tagline">12 built-in tools for hacker, student, developer &amp; everyone</string>
 
     <string name="toast_muted">Ringer: vibrate</string>
     <string name="toast_ringer_on">Ringer: normal</string>
-    <string name="toast_no_assistant">No assistant app found</string>
     <string name="toast_torch_on">Flashlight: on</string>
     <string name="toast_torch_off">Flashlight: off</string>
     <string name="toast_no_flash">No flashlight found</string>
@@ -174,8 +173,8 @@
     <string name="about_license_subtitle">MIT</string>
 
     <!-- Toasts -->
-    <string name="toast_overlay_needed">Allow "Display over other apps" for AssistiveTouch</string>
-    <string name="toast_accessibility_needed">Enable the AssistiveTouch accessibility service to use system actions</string>
+    <string name="toast_overlay_needed">Allow "Display over other apps" for GlassKit</string>
+    <string name="toast_accessibility_needed">Enable the GlassKit accessibility service to use system actions</string>
     <string name="toast_action_unavailable">This action needs a newer Android version</string>
     <string name="toast_screenshot_taken">Screenshot saved</string>
     <string name="toast_notif_asked">Allow notifications so the service is never silently killed</string>

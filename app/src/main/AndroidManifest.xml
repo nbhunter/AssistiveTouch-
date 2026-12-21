@@ -37,14 +37,7 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!-- Resolve the device assistant for the AI action (API 30+ visibility) -->
-        <intent>
-            <action android:name="android.intent.action.ASSIST" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VOICE_COMMAND" />
-        </intent>
-        <!-- GitHub: in-app update check + developer profile -->
+        <!-- Resolve the device assistant for the AI action (API 30+ visibility) — removed v1.7.0 -->
     </queries>
 
     <!-- In-app updater (release check) + About page (GitHub profile) -->

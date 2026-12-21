@@ -163,21 +163,7 @@ class SettingsStore(context: Context) {
     /** Ids of the actions shown inside the menu, in display order. */
     fun enabledActionIds(): Set<String> {
         val saved = prefs.getStringSet(KEY_ACTIONS, null)
-        if (saved != null) {
-            // One-time migration: installs that already saved their action set
-            // get the new AI action enabled after the v1.6.0 update.
-            if (!prefs.getBoolean(KEY_AI_MIGRATED, false) && !saved.contains(ActionItem.AI.id)) {
-                val migrated = HashSet(saved)
-                migrated.add(ActionItem.AI.id)
-                prefs.edit()
-                    .putStringSet(KEY_ACTIONS, migrated)
-                    .putBoolean(KEY_AI_MIGRATED, true)
-                    .apply()
-                return migrated
-            }
-            return saved
-        }
-        return DEFAULT_ACTIONS
+        return saved ?: DEFAULT_ACTIONS
     }
 
     fun setActionEnabled(id: String, on: Boolean) {
@@ -378,7 +364,6 @@ class SettingsStore(context: Context) {
         private const val KEY_MENU_ORDER = "menu_order"
         private const val KEY_SMART_ORDER = "smart_order"
         private const val KEY_USAGE = "usage_counts"
-        private const val KEY_AI_MIGRATED = "ai_action_migrated"
         private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
         private const val KEY_SCHEDULE_START = "schedule_start"
         private const val KEY_SCHEDULE_END = "schedule_end"
@@ -428,7 +413,6 @@ class SettingsStore(context: Context) {
         private val DEFAULT_ACTIONS: Set<String> = setOf(
             ActionItem.HOME.id,
             ActionItem.BACK.id,
-            ActionItem.AI.id,
             ActionItem.RECENTS.id,
             ActionItem.NOTIFICATIONS.id,
             ActionItem.QUICK_SETTINGS.id,

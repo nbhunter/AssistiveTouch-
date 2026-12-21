@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- বাংলা অনুবাদ (Bengali localization) -->
 <resources>
-    <string name="app_name">AssistiveTouch</string>
+    <string name="app_name">GlassKit</string>
     <string name="app_tagline">লিকোয়িড গ্লাস ফ্লোটিং বাটন</string>
     <string name="app_version">সংস্করণ %1$s</string>
     <string name="app_made_with">অ্যান্ড্রয়েডের জন্য ❤️ দিয়ে তৈরি · iOS থেকে অনুপ্রাণিত</string>
 
     <!-- Accessibility service -->
-    <string name="accessibility_service_label">AssistiveTouch অ্যাকশন</string>
-    <string name="accessibility_service_description">ফ্লোটিং বাটন থেকে হোম, ব্যাক, সাম্প্রতিক, লক স্ক্রিন, কন্ট্রোল সেন্টার ও স্ক্রিনশটের মতো সিস্টেম অ্যাকশন সম্পাদন করতে AssistiveTouch-কে অনুমতি দেয়। কোনো স্ক্রিন কন্টেন্ট পড়া বা সংরক্ষণ করা হয় না।</string>
+    <string name="accessibility_service_label">GlassKit অ্যাকশন</string>
+    <string name="accessibility_service_description">ফ্লোটিং বাটন থেকে হোম, ব্যাক, সাম্প্রতিক, লক স্ক্রিন, কন্ট্রোল সেন্টার ও স্ক্রিনশটের মতো সিস্টেম অ্যাকশন সম্পাদন করতে GlassKit-কে অনুমতি দেয়। কোনো স্ক্রিন কন্টেন্ট পড়া বা সংরক্ষণ করা হয় না।</string>
 
     <!-- Foreground service notification -->
-    <string name="notification_channel_name">AssistiveTouch সার্ভিস</string>
+    <string name="notification_channel_name">GlassKit সার্ভিস</string>
     <string name="notification_channel_desc">ফ্লোটিং বাটনটি চালু রাখে</string>
-    <string name="notification_title">AssistiveTouch চালু আছে</string>
+    <string name="notification_title">GlassKit চালু আছে</string>
     <string name="notification_text">সেটিংস খুলতে ট্যাপ করুন</string>
 
     <!-- Settings screen -->
@@ -42,7 +42,7 @@
     <string name="enabled_word">চালু</string>
     <string name="off_word">বন্ধ</string>
 
-    <string name="switch_enable_title">AssistiveTouch চালু করুন</string>
+    <string name="switch_enable_title">GlassKit চালু করুন</string>
     <string name="switch_enable_subtitle">ফ্লোটিং বাটন দেখান</string>
     <string name="switch_boot_title">রিবুটের পরে চালু হোক</string>
     <string name="switch_boot_subtitle">বুট হলে স্বয়ংক্রিয়ভাবে চালু হবে</string>
@@ -104,12 +104,12 @@
     <string name="shortcut_add">অ্যাপ শর্টকাট যোগ করুন…</string>
     <string name="shortcut_max">সর্বোচ্চ %1$dটি অ্যাপ শর্টকাট যোগ করা যায়</string>
     <string name="shortcut_remove_title">শর্টকাট মুছবেন?</string>
-    <string name="shortcut_remove_message">AssistiveTouch মেনু থেকে %1$s মুছে ফেলবেন?</string>
+    <string name="shortcut_remove_message">GlassKit মেনু থেকে %1$s মুছে ফেলবেন?</string>
     <string name="shortcut_remove_confirm">মুছুন</string>
     <string name="shortcut_added">মেনুতে যোগ হয়েছে</string>
 
     <!-- Quick settings tile -->
-    <string name="tile_label">AssistiveTouch</string>
+    <string name="tile_label">GlassKit</string>
 
     <!-- Notification actions -->
     <string name="notif_action_settings">সেটিংস</string>
@@ -129,13 +129,12 @@
     <string name="action_volume_down">ভলিউম কমাও</string>
     <string name="action_mute">মিউট</string>
     <string name="action_torch">ফ্ল্যাশলাইট</string>
-    <string name="action_ai">এআই সহকারী</string>
 
     <string name="slider_brightness_title">উজ্জ্বলতা</string>
     <string name="brightness_grant">অনুমতি দিতে ট্যাপ করুন</string>
     <string name="desc_move_up">উপরে সরান</string>
     <string name="desc_move_down">নিচে সরান</string>
-    <string name="smart_order_title">এআই স্মার্ট অর্ডার — আপনার অভ্যাস শেখে</string>
+    <string name="smart_order_title">স্মার্ট অর্ডার — আপনার অভ্যাস শেখে</string>
 
     <string name="about_page_title">অ্যাপ ও ডেভেলপার সম্পর্কে</string>
     <string name="about_page_subtitle">GitHub প্রোফাইল, বায়ো ও পরিসংখ্যান</string>
@@ -143,7 +142,7 @@
     <string name="about_followers">ফলোয়ার</string>
     <string name="about_following">ফলোয়িং</string>
     <string name="about_open_profile">GitHub প্রোফাইল খুলুন</string>
-    <string name="about_dev_bio_default">AssistiveTouch-এর ডেভেলপার</string>
+    <string name="about_dev_bio_default">GlassKit-এর ডেভেলপার</string>
     <string name="about_loading">প্রোফাইল লোড হচ্ছে…</string>
 
     <string name="update_row_title">অ্যাপ আপডেট</string>
@@ -158,11 +157,11 @@
     <string name="update_install_hint">এই সোর্স থেকে ইনস্টলের অনুমতি দিন, তারপর আবার আপডেটে ট্যাপ করুন</string>
     <string name="update_later">পরে</string>
 
-    <string name="hero_tagline">সবকিছুর উপরে ভাসমান iPhone-স্টাইল Liquid Glass নিয়ন্ত্রণ</string>
+    <string name="hero_tagline">ফ্রি ওয়াটার লিকুয়িড গ্লাস টুলকিট — টুল, কন্ট্রোল ও আরও অনেক কিছু</string>
+    <string name="tools_tagline">হ্যাকার, শিক্ষার্থী, ডেভেলপার ও সবার জন্য ১২টি বিল্ট-ইন টুল</string>
 
     <string name="toast_muted">রিঙ্গার: ভাইব্রেট</string>
     <string name="toast_ringer_on">রিঙ্গার: নরমাল</string>
-    <string name="toast_no_assistant">কোনো সহকারী অ্যাপ পাওয়া যায়নি</string>
     <string name="toast_torch_on">ফ্ল্যাশলাইট: চালু</string>
     <string name="toast_torch_off">ফ্ল্যাশলাইট: বন্ধ</string>
     <string name="toast_no_flash">কোনো ফ্ল্যাশলাইট নেই</string>
@@ -175,8 +174,8 @@
     <string name="about_license_subtitle">MIT</string>
 
     <!-- Toasts -->
-    <string name="toast_overlay_needed">AssistiveTouch-এর জন্য "অন্য অ্যাপের উপর প্রদর্শন" অনুমতি দিন</string>
-    <string name="toast_accessibility_needed">সিস্টেম অ্যাকশন ব্যবহার করতে AssistiveTouch অ্যাক্সেসিবিলিটি সার্ভিস চালু করুন</string>
+    <string name="toast_overlay_needed">GlassKit-এর জন্য "অন্য অ্যাপের উপর প্রদর্শন" অনুমতি দিন</string>
+    <string name="toast_accessibility_needed">সিস্টেম অ্যাকশন ব্যবহার করতে GlassKit অ্যাক্সেসিবিলিটি সার্ভিস চালু করুন</string>
     <string name="toast_action_unavailable">এই অ্যাকশনটির জন্য নতুন অ্যান্ড্রয়েড সংস্করণ প্রয়োজন</string>
     <string name="toast_screenshot_taken">স্ক্রিনশট সংরক্ষিত হয়েছে</string>
     <string name="toast_notif_asked">সার্ভিসটি না মারাতে নোটিফিকেশনের অনুমতি দিন</string>

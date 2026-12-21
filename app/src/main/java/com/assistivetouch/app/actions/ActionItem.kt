@@ -20,7 +20,6 @@ enum class ActionItem(
 ) {
     HOME("home", R.string.action_home, R.drawable.ic_action_home),
     BACK("back", R.string.action_back, R.drawable.ic_action_back),
-    AI("ai", R.string.action_ai, R.drawable.ic_action_ai),
     RECENTS("recents", R.string.action_recents, R.drawable.ic_action_recents),
     NOTIFICATIONS("notifications", R.string.action_notifications, R.drawable.ic_action_notifications),
     QUICK_SETTINGS("quick_settings", R.string.action_quick_settings, R.drawable.ic_action_quick_settings),
