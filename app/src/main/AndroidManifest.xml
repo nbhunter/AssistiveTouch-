@@ -46,6 +46,12 @@
     <!-- In-app update install prompt (system gate, granted per source) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- QR scanner (v1.11.0): camera is optional so camera-less devices still install -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -142,6 +148,13 @@
             android:name=".ToolActivity"
             android:exported="false"
             android:label="@string/app_name" />
+
+        <!-- Full-screen QR scanner (v1.11.0): CameraX preview + ZXing decode -->
+        <activity
+            android:name=".QrScanActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:screenOrientation="portrait" />
 
         <!-- Serves the downloaded update APK to the system installer -->
         <provider

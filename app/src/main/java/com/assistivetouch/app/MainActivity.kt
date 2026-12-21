@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var toolsScroll: android.widget.ScrollView
     private lateinit var aboutScroll: android.widget.ScrollView
     private lateinit var bottomBar: LinearLayout
+    private lateinit var bottomBarWrap: View
     private lateinit var notifLauncher: ActivityResultLauncher<String>
     private lateinit var exportLauncher: ActivityResultLauncher<String>
     private lateinit var importLauncher: ActivityResultLauncher<Array<String>>
@@ -76,6 +77,12 @@ class MainActivity : AppCompatActivity() {
         toolsScroll = findViewById(R.id.tools_scroll)
         aboutScroll = findViewById(R.id.about_scroll)
         bottomBar = findViewById(R.id.bottom_bar)
+        bottomBarWrap = findViewById(R.id.bottom_bar_wrap)
+
+        // iOS 26: tab bar minimises on scroll-down, expands on scroll-up
+        attachTabBarMinimize(settingsScroll)
+        attachTabBarMinimize(toolsScroll)
+        attachTabBarMinimize(aboutScroll)
 
         notifLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             buildUi()
@@ -177,6 +184,7 @@ class MainActivity : AppCompatActivity() {
         toolsScroll.visibility = if (index == 0) View.VISIBLE else View.GONE
         settingsScroll.visibility = if (index == 1) View.VISIBLE else View.GONE
         aboutScroll.visibility = if (index == 2) View.VISIBLE else View.GONE
+        setTabBarHidden(false) // a fresh tab always shows the bar
         buildBottomBar()
         // Rebuild the visible tab so fresh data appears (update row, profile, …)
         when (index) {
@@ -184,6 +192,38 @@ class MainActivity : AppCompatActivity() {
             1 -> buildUi()
             2 -> buildAboutTab()
         }
+    }
+
+    /**
+     * iOS 26 Liquid Glass behaviour: the floating tab bar slides away
+     * while the user scrolls down (focus on content) and fluidly comes
+     * back the moment they scroll up.
+     */
+    private var tabBarHidden = false
+
+    private fun attachTabBarMinimize(scroll: android.widget.ScrollView) {
+        scroll.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+            val dy = scrollY - oldScrollY
+            when {
+                dy > 10 && !tabBarHidden -> setTabBarHidden(true)
+                dy < -10 && tabBarHidden -> setTabBarHidden(false)
+            }
+        }
+    }
+
+    private fun setTabBarHidden(hidden: Boolean) {
+        if (tabBarHidden == hidden || bottomBarWrap.height == 0 && hidden) return
+        tabBarHidden = hidden
+        val h = if (bottomBarWrap.height > 0) {
+            bottomBarWrap.height.toFloat()
+        } else {
+            resources.displayMetrics.density * 66f
+        }
+        bottomBarWrap.animate()
+            .translationY(if (hidden) h else 0f)
+            .alpha(if (hidden) 0f else 1f)
+            .setDuration(200L)
+            .start()
     }
 
     // ------------------------------------------------------------ sections
