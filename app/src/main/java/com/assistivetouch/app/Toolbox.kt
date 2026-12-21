@@ -32,6 +32,10 @@ object Toolbox {
         val name: String,
         val emoji: String,
         val show: (Activity) -> Unit,
+        /** iOS-style squircle glyph (white on colored tile). */
+        val icon: Int = R.drawable.ic_tool_calc,
+        /** Squircle background colour (iOS system palette). */
+        val color: Int = 0xFF00ACC1.toInt(),
     )
 
     /** Tool ids whose input field accepts text shared from other apps. */
@@ -48,22 +52,38 @@ object Toolbox {
     var pendingInput: String = ""
 
     val all: List<Tool> = listOf(
-        Tool("calc", "Calculator", "🧮", ::showCalculator),
-        Tool("convert", "Unit Converter", "🔄", ::showUnitConverter),
-        Tool("base64", "Base64", "🔐", ::showBase64),
-        Tool("hash", "Hash Generator", "🔑", ::showHash),
-        Tool("password", "Password Generator", "🛡️", ::showPassword),
-        Tool("json", "JSON Formatter", "📋", ::showJson),
-        Tool("url", "URL Codec", "🔗", ::showUrlCodec),
-        Tool("uuid", "UUID Generator", "🆔", ::showUuid),
-        Tool("timestamp", "Timestamp", "⏱️", ::showTimestamp),
-        Tool("percent", "Percentage", "💯", ::showPercentage),
-        Tool("random", "Random Number", "🎲", ::showRandom),
-        Tool("color", "Color Picker", "🎨", ::showColorPicker),
-        Tool("base", "Base Converter", "🔢", ::showBaseConverter),
-        Tool("regex", "Regex Tester", "🔎", ::showRegexTester),
-        Tool("text", "Text Utilities", "📝", ::showTextUtilities),
-        Tool("stopwatch", "Stopwatch", "⏲️", ::showStopwatch),
+        Tool("calc", "Calculator", "🧮", ::showCalculator,
+            R.drawable.ic_tool_calc, 0xFF34C759.toInt()),
+        Tool("convert", "Unit Converter", "🔄", ::showUnitConverter,
+            R.drawable.ic_tool_convert, 0xFF007AFF.toInt()),
+        Tool("base64", "Base64", "🔐", ::showBase64,
+            R.drawable.ic_tool_base64, 0xFF5856D6.toInt()),
+        Tool("hash", "Hash Generator", "🔑", ::showHash,
+            R.drawable.ic_tool_hash, 0xFFFF9500.toInt()),
+        Tool("password", "Password Generator", "🛡️", ::showPassword,
+            R.drawable.ic_tool_password, 0xFFFF3B30.toInt()),
+        Tool("json", "JSON Formatter", "📋", ::showJson,
+            R.drawable.ic_tool_json, 0xFFAF52DE.toInt()),
+        Tool("url", "URL Codec", "🔗", ::showUrlCodec,
+            R.drawable.ic_tool_url, 0xFF007AFF.toInt()),
+        Tool("uuid", "UUID Generator", "🆔", ::showUuid,
+            R.drawable.ic_tool_uuid, 0xFF5AC8FA.toInt()),
+        Tool("timestamp", "Timestamp", "⏱️", ::showTimestamp,
+            R.drawable.ic_tool_timestamp, 0xFF8E8E93.toInt()),
+        Tool("percent", "Percentage", "💯", ::showPercentage,
+            R.drawable.ic_tool_percent, 0xFFFF2D55.toInt()),
+        Tool("random", "Random Number", "🎲", ::showRandom,
+            R.drawable.ic_tool_random, 0xFFFF9F0A.toInt()),
+        Tool("color", "Color Picker", "🎨", ::showColorPicker,
+            R.drawable.ic_tool_color, 0xFFFF375F.toInt()),
+        Tool("base", "Base Converter", "🔢", ::showBaseConverter,
+            R.drawable.ic_tool_base, 0xFF00C7BE.toInt()),
+        Tool("regex", "Regex Tester", "🔎", ::showRegexTester,
+            R.drawable.ic_tool_regex, 0xFF32ADE6.toInt()),
+        Tool("text", "Text Utilities", "📝", ::showTextUtilities,
+            R.drawable.ic_tool_text, 0xFF007AFF.toInt()),
+        Tool("stopwatch", "Stopwatch", "⏲️", ::showStopwatch,
+            R.drawable.ic_tool_stopwatch, 0xFFFF3B30.toInt()),
     )
 
     /**
@@ -150,12 +170,18 @@ object Toolbox {
             layoutParams = LinearLayout.LayoutParams(1, dp(activity, dpVal))
         }
 
-    private fun dialog(activity: Activity, title: String, content: View): AlertDialog =
-        AlertDialog.Builder(activity)
+    private fun dialog(activity: Activity, title: String, content: View): AlertDialog {
+        val d = AlertDialog.Builder(activity)
             .setTitle(title)
             .setView(content)
             .setNegativeButton("Close", null)
             .show()
+        // iOS-style tinted text buttons
+        val accent = activity.getColor(R.color.ios_blue)
+        d.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(accent)
+        d.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(accent)
+        return d
+    }
 
     private fun showOutput(tv: TextView, text: String) {
         tv.text = text
@@ -230,28 +256,283 @@ object Toolbox {
         return out
     }
 
+    /**
+     * Real iPhone Calculator (iOS): black canvas, circular keys —
+     * gray functions (AC/C, +/−, %), orange operators (÷ × − + =),
+     * dark digits with a wide 0 key, right-aligned auto-shrinking
+     * display and the active-operator inversion highlight.
+     */
     private fun showCalculator(activity: Activity) {
         val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
+
+        // ---- state machine ------------------------------------------------
+        var acc: Double? = null            // accumulator
+        var pendingOp: Char? = null        // + − × ÷ waiting for operand
+        var lastOp: Char? = null           // for = repeat
+        var lastOperand = 0.0
+        var entry = "0"                    // digits being typed
+        var entering = false
+        var evaluated = false
+
+        fun fmt(v: Double): String {
+            if (v.isNaN() || v.isInfinite()) return "Error"
+            if (v == Math.floor(v) && Math.abs(v) < 1e15) return v.toLong().toString()
+            var s = String.format(Locale.US, "%.9f", v).trimEnd('0').trimEnd('.')
+            if (s.length > 15) s = String.format(Locale.US, "%.8g", v)
+            return s
         }
-        val et = input(activity, "e.g. (2+3)*4")
-        if (initial.isNotBlank()) et.setText(initial)
-        val out = output(activity)
-        layout.addView(et)
-        layout.addView(vSpace(activity, 8))
-        layout.addView(button(activity, "Calculate") {
-            try {
-                val result = ExprEvaluator(tokenize(et.text.toString())).evaluate()
-                showOutput(out, if (result == result.toLong().toDouble()) result.toLong().toString() else result.toString())
-            } catch (e: Exception) {
-                showOutput(out, "Error: ${e.message}")
+
+        fun current(): Double =
+            if (entering) entry.toDoubleOrNull() ?: 0.0 else acc ?: 0.0
+
+        fun apply(a: Double, op: Char, b: Double): Double = when (op) {
+            '+' -> a + b
+            '−' -> a - b
+            '×' -> a * b
+            '÷' -> a / b
+            else -> b
+        }
+
+        // ---- views ---------------------------------------------------------
+        val display = TextView(activity).apply {
+            textSize = 52f
+            typeface = android.graphics.Typeface.DEFAULT
+            setTextColor(Color.WHITE)
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 16), dp(activity, 20), dp(activity, 8))
+            text = "0"
+            maxLines = 1
+        }
+
+        // forward declaration so listeners can flip highlight state
+        var opButtons = listOf<Pair<Char, TextView>>()
+        var clearBtn: TextView? = null
+
+        fun render() {
+            val shown = if (entering) entry else (acc?.let { fmt(it) } ?: "0")
+            display.text = shown
+            display.textSize = when {
+                shown.length <= 9 -> 52f
+                shown.length <= 12 -> 40f
+                else -> 30f
             }
-        })
-        layout.addView(vSpace(activity, 8))
-        layout.addView(out)
-        dialog(activity, "Calculator", layout)
+            clearBtn?.text = if (entering || entry != "0") "C" else "AC"
+            for ((op, btn) in opButtons) {
+                // iOS keeps the operator inverted while the next operand is typed
+                val active = pendingOp == op && !evaluated
+                val bg = btn.background.mutate() as android.graphics.drawable.GradientDrawable
+                if (active) {
+                    bg.setColor(Color.WHITE)
+                    btn.setTextColor(Color.parseColor("#FF9F0A"))
+                } else {
+                    bg.setColor(Color.parseColor("#FF9F0A"))
+                    btn.setTextColor(Color.WHITE)
+                }
+            }
+        }
+
+        fun keySize() = dp(activity, 58)
+        fun gap() = dp(activity, 10)
+
+        fun digitKey(label: String, wide: Boolean = false): TextView =
+            TextView(activity).apply {
+                text = label
+                textSize = if (wide) 26f else 26f
+                typeface = android.graphics.Typeface.DEFAULT
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.parseColor("#333333"))
+                    cornerRadius = 999f * activity.resources.displayMetrics.density
+                }
+                val size = keySize()
+                layoutParams = LinearLayout.LayoutParams(
+                    if (wide) size * 2 + gap() else size, size,
+                ).apply { marginEnd = gap() }
+                isClickable = true
+                setOnClickListener {
+                    if (evaluated) {
+                        acc = null; pendingOp = null; lastOp = null
+                        evaluated = false
+                        entry = "0"; entering = false
+                    }
+                    if (label == ".") {
+                        if (!entering) { entry = "0."; entering = true }
+                        else if (!entry.contains(".")) entry += "."
+                    } else {
+                        if (!entering) { entry = if (label == "0") "0" else label; entering = true }
+                        else if (entry == "0") entry = label
+                        else if (entry.replace("-", "").replace(".", "").length < 12) entry += label
+                    }
+                    render()
+                }
+            }
+
+        fun functionKey(label: String): TextView =
+            TextView(activity).apply {
+                text = label
+                textSize = 22f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(Color.BLACK)
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.parseColor("#A5A5A5"))
+                    cornerRadius = 999f * activity.resources.displayMetrics.density
+                }
+                layoutParams = LinearLayout.LayoutParams(keySize(), keySize()).apply { marginEnd = gap() }
+                isClickable = true
+                setOnClickListener {
+                    when (label) {
+                        "AC", "C" -> {
+                            if (label == "C" && entering) {
+                                entry = "0"; entering = false
+                            } else {
+                                acc = null; pendingOp = null; lastOp = null
+                                entry = "0"; entering = false; evaluated = false
+                            }
+                        }
+                        "+/−" -> {
+                            if (entering) {
+                                entry = if (entry.startsWith("-")) entry.drop(1) else "-$entry"
+                            } else {
+                                val v = -(acc ?: 0.0); acc = v; evaluated = false
+                            }
+                        }
+                        "%" -> {
+                            if (entering) {
+                                entry = fmt((entry.toDoubleOrNull() ?: 0.0) / 100.0)
+                                entering = false; acc = entry.toDoubleOrNull() ?: 0.0
+                            } else {
+                                acc = (acc ?: 0.0) / 100.0; evaluated = false
+                            }
+                        }
+                    }
+                    render()
+                }
+            }.also { if (label == "AC" || label == "C") clearBtn = it }
+
+        fun opKey(op: Char): TextView =
+            TextView(activity).apply {
+                text = op.toString()
+                textSize = 32f
+                typeface = android.graphics.Typeface.DEFAULT
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.parseColor("#FF9F0A"))
+                    cornerRadius = 999f * activity.resources.displayMetrics.density
+                }
+                layoutParams = LinearLayout.LayoutParams(keySize(), keySize())
+                isClickable = true
+                setOnClickListener {
+                    evaluated = false
+                    if (entering) {
+                        val v = current()
+                        acc = if (acc == null || pendingOp == null) v
+                        else apply(acc!!, pendingOp!!, v)
+                        entering = false
+                    } else if (acc == null) {
+                        acc = 0.0
+                    }
+                    pendingOp = op
+                    render()
+                }
+            }
+
+        fun equalsKey(): TextView =
+            TextView(activity).apply {
+                text = "="
+                textSize = 32f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.parseColor("#FF9F0A"))
+                    cornerRadius = 999f * activity.resources.displayMetrics.density
+                }
+                layoutParams = LinearLayout.LayoutParams(keySize(), keySize())
+                isClickable = true
+                setOnClickListener {
+                    val rhs = when {
+                        entering -> current()
+                        pendingOp != null && acc != null -> acc!!
+                        lastOp != null -> lastOperand
+                        else -> return@setOnClickListener
+                    }
+                    val op = pendingOp ?: lastOp ?: return@setOnClickListener
+                    val a = acc ?: current()
+                    val result = apply(a, op, rhs)
+                    lastOp = op; lastOperand = rhs
+                    acc = result
+                    pendingOp = null
+                    entering = false
+                    evaluated = true
+                    render()
+                }
+            }
+
+        // ---- layout --------------------------------------------------------
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+            setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 14))
+        }
+        root.addView(display)
+
+        fun row(vararg views: View) {
+            val r = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, gap() / 2, 0, gap() / 2)
+            }
+            for (v in views) r.addView(v)
+            root.addView(r)
+        }
+
+        val ac = functionKey("AC")
+        val pm = functionKey("+/−")
+        val pct = functionKey("%")
+        val div = opKey('÷')
+        opButtons = listOf('÷' to div, '×' to opKey('×'), '−' to opKey('−'), '+' to opKey('+'))
+        // opKey('×') etc. created above — wire them into rows below
+
+        row(ac, pm, pct, div)
+        row(digitKey("7"), digitKey("8"), digitKey("9"), opButtons[1].second)
+        row(digitKey("4"), digitKey("5"), digitKey("6"), opButtons[2].second)
+        row(digitKey("1"), digitKey("2"), digitKey("3"), opButtons[3].second)
+
+        val bottom = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, gap() / 2, 0, 0)
+        }
+        bottom.addView(digitKey("0", wide = true))
+        bottom.addView(digitKey("."))
+        bottom.addView(equalsKey())
+        root.addView(bottom)
+
+        // ---- shared-text prefill: evaluate expression, show result --------
+        if (initial.isNotBlank()) {
+            try {
+                val v = ExprEvaluator(tokenize(initial)).evaluate()
+                acc = v
+                display.text = fmt(v)
+            } catch (_: Exception) {
+                // non-mathematical shared text — start fresh
+            }
+        }
+
+        val alert = AlertDialog.Builder(activity)
+            .setView(root)
+            .setNegativeButton("Close", null)
+            .show()
+        alert.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.parseColor("#8E8E93"))
+        // widen so the four circular keys keep their 1:1 aspect
+        alert.window?.setLayout(
+            (activity.resources.displayMetrics.widthPixels * 0.92).toInt(),
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+        render()
     }
 
     // ------------------------------------------------------------ 2. Unit Converter

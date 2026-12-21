@@ -251,15 +251,23 @@ class MainActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(6) },
         )
 
-        // Live search (v1.8.0) — filter the grid without losing focus
+        // Live search (v1.8.0) — iOS search field: pill fill + magnifier
         val search = EditText(this).apply {
             hint = getString(R.string.tools_search_hint)
             textSize = 15f
             setHintTextColor(secondaryColor())
             setTextColor(labelColor())
-            setBackgroundColor(color(R.color.card_bg))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(10).toFloat()
+                setColor(color(R.color.separator))
+            }
             setPadding(dp(14), dp(12), dp(14), dp(12))
             maxLines = 1
+            val mag = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_search)?.mutate()
+            mag?.setTint(secondaryColor())
+            setCompoundDrawablesRelativeWithInbounds(mag, null, null, null)
+            compoundDrawablePadding = dp(8)
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
@@ -350,11 +358,19 @@ class MainActivity : AppCompatActivity() {
                 tool.show(this@MainActivity)
             }
         }
+        // iOS-style squircle icon tile (Settings.app glyph style)
         card.addView(
-            TextView(this).apply {
-                text = tool.emoji
-                textSize = 28f
-                gravity = Gravity.CENTER
+            ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(12).toFloat()
+                    setColor(tool.color)
+                }
+                scaleType = ImageView.ScaleType.CENTER
+                val glyph = ContextCompat.getDrawable(this@MainActivity, tool.icon)?.mutate()
+                glyph?.setTint(Color.WHITE)
+                setImageDrawable(glyph)
             },
         )
         card.addView(
@@ -364,7 +380,7 @@ class MainActivity : AppCompatActivity() {
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(labelColor())
                 gravity = Gravity.CENTER
-                setPadding(0, dp(6), 0, 0)
+                setPadding(0, dp(8), 0, 0)
             },
         )
         return card
