@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="docs/overlay-mockup.png" alt="AssistiveTouch Liquid Glass floating button" width="320" />
+  <img src="docs/overlay-mockup.png" alt="GlassKit Liquid Glass floating button" width="320" />
 </p>
 
-<h1 align="center">AssistiveTouch</h1>
+<h1 align="center">GlassKit</h1>
 
 <p align="center">
-  <b>The iPhone AssistiveTouch experience — rebuilt for Android in full Liquid Glass.</b><br/>
+  <b>Free water Liquid Glass toolkit — floating control + 12 built-in tools.</b><br/>
   A floating glass orb that never dies: starts at boot, survives swipe-away, always one tap away.
+  Plus a toolbox for hacker, student, developer &amp; everyone.
 </p>
 
 <p align="center">
@@ -38,7 +39,8 @@
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
 | 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
-| 🤖 **AI Assistant** | One tap opens the device's assistant; AI smart order sorts the menu by what you actually use. |
+| 🧰 **12 built-in tools** | Calculator, Unit Converter, Base64, Hash, Password, JSON, URL, UUID, Timestamp, Percentage, Random, Color — in the Tools tab. |
+| 🗂️ **Bottom tab bar** | Tools · Settings · About — three tabs at the footer, water-glass styled. |
 | 🔄 **In-app updates** | New releases install from inside the app — check, download, update without uninstalling. |
 | 🟦 **Quick Settings tile** | Toggle the button straight from the status bar shade, like a first-class system control. |
 | 🔔 **Notification actions** | *Settings* and *Hide button* actions live in the persistent notification. |
@@ -51,6 +53,22 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.7.0
+
+- 🏷️ **Renamed to GlassKit** — a unique name for a unique multi-tool app.
+- 🧰 **12 built-in tools** — Calculator, Unit Converter, Base64, Hash
+  Generator, Password Generator, JSON Formatter, URL Codec, UUID,
+  Timestamp, Percentage, Random Number, Color Picker — for hacker,
+  student, developer &amp; everyone. Pure computation, no extra permissions.
+- 🗂️ **Bottom tab bar** — Tools · Settings · About at the footer, with
+  dedicated pages for each.
+- 🌊 **Water Liquid Glass theme** — aqua/teal accent throughout, teal→cyan
+  hero gradient, free water glass aesthetic.
+- ✂️ **AI Assistant removed** — the action that opened an external AI app
+  is gone (smart order stays, it's internal only).
+- 📖 **Repository beautified** — README rewritten with badges, feature
+  grid and clearer structure.
 
 ## 🆕 What's new in v1.6.0
 
@@ -145,7 +163,7 @@ cd AssistiveTouch-
 ## 🛠️ One-time setup (3 taps)
 
 1. **Display over other apps** → allow the floating button.
-2. **Accessibility → AssistiveTouch actions** → enable, so Home / Back / Recents / Lock / Screenshot work.
+2. **Accessibility → GlassKit actions** → enable, so Home / Back / Recents / Lock / Screenshot work.
 3. *(Recommended)* **Ignore battery optimization** + allow notifications, so no OEM can quietly kill it.
 
 That's it — after this the button starts itself on every boot.
@@ -174,7 +192,9 @@ app opened ──────────┘        └── respects: master s
 
 ```
 app/src/main/java/com/assistivetouch/app/
-├── MainActivity.kt                 # iOS grouped settings screen
+├── MainActivity.kt                 # tabbed UI: Tools · Settings · About
+├── Toolbox.kt                      # 12 built-in tools (calc, hash, base64, …)
+├── AboutActivity.kt                # developer GitHub profile page
 ├── SettingsStore.kt                # preferences (size, gestures, actions, shortcuts…)
 ├── actions/
 │   ├── ActionItem.kt               # menu actions (id, label, icon, min API)
@@ -190,6 +210,11 @@ app/src/main/java/com/assistivetouch/app/
 │   └── AssistiveAccessibilityService.kt
 ├── tile/
 │   └── AssistiveTileService.kt     # Quick Settings toggle tile
+├── util/
+│   ├── KeepAlive.kt                # alarm + liveness helpers
+│   ├── ScheduleManager.kt          # daily show/hide window
+│   ├── UpdateChecker.kt            # in-app release check + install
+│   └── Ui.kt                       # toast / dp helpers
 └── receiver/
     ├── BootReceiver.kt             # auto-start on boot / update
     └── KeepAliveReceiver.kt        # periodic liveness check
@@ -219,10 +244,10 @@ keep-alive guarantees intact are especially welcome.
 
 ## 📄 License
 
-[MIT](LICENSE) © AssistiveTouch- contributors
+[MIT](LICENSE) © GlassKit contributors
 
 ---
 
 <p align="center">
-  Made with ❤️ for Android · Inspired by iOS
+  Made with ❤️ for Android · Free water Liquid Glass
 </p>

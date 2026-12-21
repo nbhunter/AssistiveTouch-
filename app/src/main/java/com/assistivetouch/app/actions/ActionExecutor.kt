@@ -33,35 +33,8 @@ object ActionExecutor {
             ActionItem.VOLUME_UP -> volume(context, AudioManager.ADJUST_RAISE)
             ActionItem.VOLUME_DOWN -> volume(context, AudioManager.ADJUST_LOWER)
             ActionItem.MUTE -> toggleMute(context)
-            ActionItem.AI -> launchAssistant(context)
             ActionItem.TORCH -> toggleTorch(context)
         }
-    }
-
-    /**
-     * Open the device's configured AI assistant (Gemini, Google Assistant,
-     * Bixby, …). Research: `Intent.ACTION_ASSIST` is the standard
-     * system-assist route every assistant role-holder handles;
-     * `ACTION_VOICE_COMMAND` is the headset-style fallback.
-     */
-    private fun launchAssistant(context: Context): Boolean {
-        val attempts = listOf(
-            Intent(Intent.ACTION_ASSIST),
-            Intent(Intent.ACTION_VOICE_COMMAND),
-        )
-        for (base in attempts) {
-            try {
-                val intent = base.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (context.packageManager.resolveActivity(intent, 0) != null) {
-                    context.startActivity(intent)
-                    return true
-                }
-            } catch (_: Throwable) {
-                // try the next route
-            }
-        }
-        Ui.toast(context, R.string.toast_no_assistant)
-        return false
     }
 
     // ------------------------------------------------------------ flashlight

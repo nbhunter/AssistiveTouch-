@@ -43,6 +43,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var store: SettingsStore
     private lateinit var content: LinearLayout
+    private lateinit var toolsContent: LinearLayout
+    private lateinit var aboutContent: LinearLayout
+    private lateinit var settingsScroll: android.widget.ScrollView
+    private lateinit var toolsScroll: android.widget.ScrollView
+    private lateinit var aboutScroll: android.widget.ScrollView
+    private lateinit var bottomBar: LinearLayout
     private lateinit var notifLauncher: ActivityResultLauncher<String>
     private lateinit var exportLauncher: ActivityResultLauncher<String>
     private lateinit var importLauncher: ActivityResultLauncher<Array<String>>
@@ -51,11 +57,20 @@ class MainActivity : AppCompatActivity() {
     private var pendingUpdate: UpdateChecker.Latest? = null
     private var updateChecked = false
 
+    /** Current bottom-tab index: 0 = Tools, 1 = Settings, 2 = About. */
+    private var currentTab = 1
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         store = SettingsStore(this)
         content = findViewById(R.id.content)
+        toolsContent = findViewById(R.id.tools_content)
+        aboutContent = findViewById(R.id.about_content)
+        settingsScroll = findViewById(R.id.settings_scroll)
+        toolsScroll = findViewById(R.id.tools_scroll)
+        aboutScroll = findViewById(R.id.about_scroll)
+        bottomBar = findViewById(R.id.bottom_bar)
 
         notifLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             buildUi()
@@ -67,14 +82,81 @@ class MainActivity : AppCompatActivity() {
             if (uri != null) importSettingsFrom(uri)
         }
 
+        buildBottomBar()
         buildUi()
+        switchTab(savedInstanceState?.getInt("tab", 1) ?: 1)
         checkForUpdate(userTriggered = false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("tab", currentTab)
     }
 
     override fun onResume() {
         super.onResume()
         buildUi()
         startServiceIfReady()
+    }
+
+    // ------------------------------------------------------------ tabs
+
+    private fun buildBottomBar() {
+        bottomBar.removeAllViews()
+        val tabs = listOf(
+            Triple("Tools", R.drawable.ic_tab_tools, 0),
+            Triple("Settings", R.drawable.ic_tab_settings, 1),
+            Triple("About", R.drawable.ic_tab_about, 2),
+        )
+        for ((label, icon, index) in tabs) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { switchTab(index) }
+                val attrs = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+                val ripple = attrs.getResourceId(0, 0)
+                attrs.recycle()
+                if (ripple != 0) foreground = ContextCompat.getDrawable(this@MainActivity, ripple)
+            }
+            item.addView(
+                ImageView(this).apply {
+                    val d = ContextCompat.getDrawable(this@MainActivity, icon)?.mutate()
+                    d?.setTint(tabColor(index))
+                    setImageDrawable(d)
+                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                },
+            )
+            item.addView(
+                TextView(this).apply {
+                    text = label
+                    textSize = 11f
+                    setTextColor(tabColor(index))
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(2), 0, 0)
+                },
+            )
+            bottomBar.addView(item)
+        }
+    }
+
+    private fun tabColor(index: Int): Int =
+        if (index == currentTab) color(R.color.ios_blue) else secondaryColor()
+
+    private fun switchTab(index: Int) {
+        currentTab = index
+        toolsScroll.visibility = if (index == 0) View.VISIBLE else View.GONE
+        settingsScroll.visibility = if (index == 1) View.VISIBLE else View.GONE
+        aboutScroll.visibility = if (index == 2) View.VISIBLE else View.GONE
+        buildBottomBar()
+        // Rebuild the visible tab so fresh data appears (update row, profile, …)
+        when (index) {
+            0 -> buildToolsTab()
+            1 -> buildUi()
+            2 -> buildAboutTab()
+        }
     }
 
     // ------------------------------------------------------------ sections
@@ -96,6 +178,186 @@ class MainActivity : AppCompatActivity() {
         buildAboutSection()
 
         content.addView(
+            TextView(this).apply {
+                text = getString(R.string.app_made_with)
+                textSize = 12.5f
+                setTextColor(secondaryColor())
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(26), dp(8), dp(8))
+            },
+        )
+    }
+
+    // ------------------------------------------------------------ tools tab
+
+    private fun buildToolsTab() {
+        toolsContent.removeAllViews()
+
+        // Hero header for the tools page
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_hero)
+            setPadding(dp(20), dp(22), dp(20), dp(20))
+        }
+        hero.addView(
+            TextView(this).apply {
+                text = "🧰 Toolbox"
+                textSize = 26f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(color(R.color.white))
+            },
+        )
+        hero.addView(
+            TextView(this).apply {
+                text = getString(R.string.tools_tagline)
+                textSize = 13f
+                setTextColor(0xCCFFFFFF.toInt())
+                setPadding(0, dp(6), 0, 0)
+            },
+        )
+        toolsContent.addView(
+            hero,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) },
+        )
+
+        // Tool grid: 2 columns of cards
+        val tools = Toolbox.all
+        var i = 0
+        while (i < tools.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(4), 0, dp(4))
+            }
+            for (col in 0..1) {
+                val idx = i + col
+                if (idx >= tools.size) break
+                val tool = tools[idx]
+                row.addView(toolCard(tool))
+            }
+            toolsContent.addView(row)
+            i += 2
+        }
+
+        toolsContent.addView(
+            TextView(this).apply {
+                text = getString(R.string.app_made_with)
+                textSize = 12.5f
+                setTextColor(secondaryColor())
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(26), dp(8), dp(8))
+            },
+        )
+    }
+
+    private fun toolCard(tool: Toolbox.Tool): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_card)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(2)
+                marginEnd = dp(2)
+                topMargin = dp(4)
+                bottomMargin = dp(4)
+            }
+            minimumHeight = dp(100)
+            setPadding(dp(12), dp(16), dp(12), dp(16))
+            isClickable = true
+            isFocusable = true
+            val attrs = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+            val ripple = attrs.getResourceId(0, 0)
+            attrs.recycle()
+            if (ripple != 0) foreground = ContextCompat.getDrawable(this@MainActivity, ripple)
+            setOnClickListener { tool.show(this@MainActivity) }
+        }
+        card.addView(
+            TextView(this).apply {
+                text = tool.emoji
+                textSize = 28f
+                gravity = Gravity.CENTER
+            },
+        )
+        card.addView(
+            TextView(this).apply {
+                text = tool.name
+                textSize = 13f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(labelColor())
+                gravity = Gravity.CENTER
+                setPadding(0, dp(6), 0, 0)
+            },
+        )
+        return card
+    }
+
+    // ------------------------------------------------------------ about tab
+
+    private fun buildAboutTab() {
+        aboutContent.removeAllViews()
+
+        // Hero
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_hero)
+            setPadding(dp(20), dp(28), dp(20), dp(24))
+        }
+        hero.addView(
+            TextView(this).apply {
+                text = "ℹ️ " + getString(R.string.about_page_title)
+                textSize = 24f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(color(R.color.white))
+                gravity = Gravity.CENTER
+            },
+        )
+        aboutContent.addView(
+            hero,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) },
+        )
+
+        // Quick links card
+        val card = card()
+        addInfoRow(card, getString(R.string.about_page_title), getString(R.string.about_page_subtitle)) {
+            startActivity(Intent(this, AboutActivity::class.java))
+        }
+        addInfoRow(card, getString(R.string.about_github), getString(R.string.about_github_subtitle)) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/nbhunter/AssistiveTouch-")))
+            } catch (_: Throwable) {
+                // no browser
+            }
+        }
+        addInfoRow(card, getString(R.string.about_license), getString(R.string.about_license_subtitle)) { null }
+
+        val versionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+        }
+        versionRow.addView(
+            TextView(this).apply {
+                text = getString(R.string.app_version, appVersion())
+                textSize = 16f
+                setTextColor(labelColor())
+            },
+        )
+        card.addView(versionRow)
+        aboutContent.addView(card)
+
+        // Tools count card
+        val infoCard = card()
+        addInfoRow(infoCard, "🧰 ${Toolbox.all.size} tools", getString(R.string.tools_tagline)) { null }
+        aboutContent.addView(infoCard)
+
+        aboutContent.addView(
             TextView(this).apply {
                 text = getString(R.string.app_made_with)
                 textSize = 12.5f
