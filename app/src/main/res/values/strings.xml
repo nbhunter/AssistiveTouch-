@@ -127,24 +127,41 @@
     <string name="action_volume_up">Volume Up</string>
     <string name="action_volume_down">Volume Down</string>
     <string name="action_mute">Mute</string>
-    <string name="action_copy">Copy</string>
-    <string name="action_cut">Cut</string>
-    <string name="action_paste">Paste</string>
     <string name="action_torch">Flashlight</string>
+    <string name="action_ai">AI Assistant</string>
 
     <string name="slider_brightness_title">Brightness</string>
     <string name="brightness_grant">Tap to grant</string>
     <string name="desc_move_up">Move up</string>
     <string name="desc_move_down">Move down</string>
+    <string name="smart_order_title">AI smart order — learns your habits</string>
+
+    <string name="about_page_title">About &amp; developer</string>
+    <string name="about_page_subtitle">GitHub profile, bio and stats</string>
+    <string name="about_repos">Repos</string>
+    <string name="about_followers">Followers</string>
+    <string name="about_following">Following</string>
+    <string name="about_open_profile">Open GitHub profile</string>
+    <string name="about_dev_bio_default">Developer of AssistiveTouch</string>
+    <string name="about_loading">Loading profile…</string>
+
+    <string name="update_row_title">App update</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_uptodate">You\'re up to date (%1$s)</string>
+    <string name="update_available">v%1$s available</string>
+    <string name="update_dialog_title">New version available</string>
+    <string name="update_dialog_msg">Version %1$s is ready. Download and install it now?</string>
+    <string name="update_download">Download &amp; install</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_download_failed">Download failed — try again</string>
+    <string name="update_install_hint">Allow installs from this source, then tap Update again</string>
+    <string name="update_later">Later</string>
+
+    <string name="hero_tagline">iPhone-style Liquid Glass control, floating over everything</string>
 
     <string name="toast_muted">Ringer: vibrate</string>
     <string name="toast_ringer_on">Ringer: normal</string>
-    <string name="toast_copied">Copied</string>
-    <string name="toast_cut">Cut</string>
-    <string name="toast_pasted">Pasted</string>
-    <string name="toast_no_selection">Select some text first</string>
-    <string name="toast_nothing_to_paste">Nothing to paste</string>
-    <string name="toast_no_text_field">No text field focused</string>
+    <string name="toast_no_assistant">No assistant app found</string>
     <string name="toast_torch_on">Flashlight: on</string>
     <string name="toast_torch_off">Flashlight: off</string>
     <string name="toast_no_flash">No flashlight found</string>

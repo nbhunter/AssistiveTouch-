@@ -205,6 +205,7 @@ class AssistiveTouchService : android.app.Service() {
 
     /** Run a menu entry: a system action or an app shortcut. */
     private fun executeMenuEntry(entry: MenuEntry) {
+        store.recordUsage(entry.id)
         ActionItem.fromId(entry.id)?.let { item ->
             ActionExecutor.execute(this, item)
             return
