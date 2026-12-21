@@ -266,7 +266,10 @@ class MainActivity : AppCompatActivity() {
             maxLines = 1
             val mag = ContextCompat.getDrawable(this@MainActivity, R.drawable.ic_search)?.mutate()
             mag?.setTint(secondaryColor())
-            setCompoundDrawablesRelativeWithInbounds(mag, null, null, null)
+            if (mag != null) {
+                mag.setBounds(0, 0, mag.intrinsicWidth, mag.intrinsicHeight)
+                setCompoundDrawablesRelative(mag, null, null, null)
+            }
             compoundDrawablePadding = dp(8)
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
