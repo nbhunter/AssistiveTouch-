@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -60,6 +61,10 @@ class MainActivity : AppCompatActivity() {
     /** Current bottom-tab index: 0 = Tools, 1 = Settings, 2 = About. */
     private var currentTab = 1
 
+    /** Live search query on the Tools tab (v1.8.0). */
+    private var toolsQuery = ""
+    private lateinit var toolsGrid: LinearLayout
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -85,7 +90,30 @@ class MainActivity : AppCompatActivity() {
         buildBottomBar()
         buildUi()
         switchTab(savedInstanceState?.getInt("tab", 1) ?: 1)
+        checkPendingShare()
         checkForUpdate(userTriggered = false)
+    }
+
+    /**
+     * Text shared from another app (ShareActivity) → pick which tool
+     * processes it. v1.8.0 share-to-tool.
+     */
+    private fun checkPendingShare() {
+        val text = Toolbox.takePendingInput()
+        if (text.isBlank()) return
+        val tools = Toolbox.all.filter { it.id in Toolbox.textCapable }
+        val labels = tools.map { "${it.emoji} ${it.name}" }.toTypedArray()
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.share_chooser_title))
+            .setItems(labels) { _, which ->
+                val tool = tools[which]
+                Toolbox.pendingInput = text
+                store.recordToolUsage(tool.id)
+                switchTab(0)
+                tool.show(this)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -223,23 +251,37 @@ class MainActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(6) },
         )
 
-        // Tool grid: 2 columns of cards
-        val tools = Toolbox.all
-        var i = 0
-        while (i < tools.size) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                setPadding(0, dp(4), 0, dp(4))
-            }
-            for (col in 0..1) {
-                val idx = i + col
-                if (idx >= tools.size) break
-                val tool = tools[idx]
-                row.addView(toolCard(tool))
-            }
-            toolsContent.addView(row)
-            i += 2
+        // Live search (v1.8.0) — filter the grid without losing focus
+        val search = EditText(this).apply {
+            hint = getString(R.string.tools_search_hint)
+            textSize = 15f
+            setHintTextColor(secondaryColor())
+            setTextColor(labelColor())
+            setBackgroundColor(color(R.color.card_bg))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            maxLines = 1
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    toolsQuery = s?.toString() ?: ""
+                    rebuildToolGrid()
+                }
+            })
         }
+        toolsContent.addView(
+            search,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(4) },
+        )
+
+        toolsGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        toolsContent.addView(toolsGrid)
+        rebuildToolGrid()
 
         toolsContent.addView(
             TextView(this).apply {
@@ -250,6 +292,38 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(8), dp(26), dp(8), dp(8))
             },
         )
+    }
+
+    /** Rebuild only the 2-column tool grid (search + most-used order). */
+    private fun rebuildToolGrid() {
+        toolsGrid.removeAllViews()
+        val tools = Toolbox.sortedFor(this, toolsQuery)
+        if (tools.isEmpty()) {
+            toolsGrid.addView(
+                TextView(this).apply {
+                    text = getString(R.string.tools_no_results, toolsQuery)
+                    textSize = 14f
+                    setTextColor(secondaryColor())
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(32), dp(8), dp(8))
+                },
+            )
+            return
+        }
+        var i = 0
+        while (i < tools.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(4), 0, dp(4))
+            }
+            for (col in 0..1) {
+                val idx = i + col
+                if (idx >= tools.size) break
+                row.addView(toolCard(tools[idx]))
+            }
+            toolsGrid.addView(row)
+            i += 2
+        }
     }
 
     private fun toolCard(tool: Toolbox.Tool): View {
@@ -271,7 +345,10 @@ class MainActivity : AppCompatActivity() {
             val ripple = attrs.getResourceId(0, 0)
             attrs.recycle()
             if (ripple != 0) foreground = ContextCompat.getDrawable(this@MainActivity, ripple)
-            setOnClickListener { tool.show(this@MainActivity) }
+            setOnClickListener {
+                store.recordToolUsage(tool.id)
+                tool.show(this@MainActivity)
+            }
         }
         card.addView(
             TextView(this).apply {

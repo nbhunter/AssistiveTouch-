@@ -20,9 +20,10 @@ import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
- * Built-in toolbox: 12 self-contained tools for hacker / student /
+ * Built-in toolbox: 16 self-contained tools for hacker / student /
  * developer / general use. Pure computation — no extra permissions.
- * v1.7.0.
+ * v1.8.0 adds: share-to-tool input channel, most-used sorting, base
+ * converter, regex tester, text utilities, stopwatch, SHA-512.
  */
 object Toolbox {
 
@@ -32,6 +33,19 @@ object Toolbox {
         val emoji: String,
         val show: (Activity) -> Unit,
     )
+
+    /** Tool ids whose input field accepts text shared from other apps. */
+    val textCapable: Set<String> = setOf(
+        "calc", "base64", "hash", "json", "url", "color", "timestamp",
+        "text", "regex", "base",
+    )
+
+    /**
+     * One-shot input handed over by the share sheet (ShareActivity →
+     * MainActivity → tool). Consumed by the first tool that reads it.
+     */
+    @Volatile
+    var pendingInput: String = ""
 
     val all: List<Tool> = listOf(
         Tool("calc", "Calculator", "🧮", ::showCalculator),
@@ -46,7 +60,42 @@ object Toolbox {
         Tool("percent", "Percentage", "💯", ::showPercentage),
         Tool("random", "Random Number", "🎲", ::showRandom),
         Tool("color", "Color Picker", "🎨", ::showColorPicker),
+        Tool("base", "Base Converter", "🔢", ::showBaseConverter),
+        Tool("regex", "Regex Tester", "🔎", ::showRegexTester),
+        Tool("text", "Text Utilities", "📝", ::showTextUtilities),
+        Tool("stopwatch", "Stopwatch", "⏲️", ::showStopwatch),
     )
+
+    /**
+     * Tools for the grid: filter by query, then most-used first (usage
+     * learned via [SettingsStore.recordToolUsage]; ties keep list order).
+     */
+    fun sortedFor(context: android.content.Context, query: String): List<Tool> {
+        val q = query.trim()
+        val filtered = if (q.isEmpty()) {
+            all
+        } else {
+            all.filter {
+                it.name.contains(q, ignoreCase = true) || it.id.contains(q, ignoreCase = true)
+            }
+        }
+        val usage = try {
+            SettingsStore(context).toolUsage()
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+        return filtered.sortedWith(
+            compareByDescending<Tool> { usage[it.id] ?: 0 }
+                .thenBy { all.indexOf(it) },
+        )
+    }
+
+    /** Consume the pending shared input (empty string when none). */
+    fun takePendingInput(): String {
+        val s = pendingInput
+        pendingInput = ""
+        return s
+    }
 
     // ------------------------------------------------------------ helpers
 
@@ -182,11 +231,13 @@ object Toolbox {
     }
 
     private fun showCalculator(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "e.g. (2+3)*4")
+        if (initial.isNotBlank()) et.setText(initial)
         val out = output(activity)
         layout.addView(et)
         layout.addView(vSpace(activity, 8))
@@ -331,11 +382,13 @@ object Toolbox {
     // ------------------------------------------------------------ 3. Base64
 
     private fun showBase64(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "Text to encode / decode", multiline = true)
+        if (initial.isNotBlank()) et.setText(initial)
         val out = output(activity)
         layout.addView(et)
         layout.addView(vSpace(activity, 8))
@@ -366,31 +419,38 @@ object Toolbox {
     // ------------------------------------------------------------ 4. Hash
 
     private fun showHash(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "Text to hash")
+        if (initial.isNotBlank()) et.setText(initial)
         val out = output(activity)
         layout.addView(et)
         layout.addView(vSpace(activity, 8))
-        val btnRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
-        for (algo in listOf("MD5", "SHA-1", "SHA-256")) {
-            btnRow.addView(button(activity, algo) {
-                val src = et.text.toString()
-                if (src.isEmpty()) return@button
-                try {
-                    val digest = MessageDigest.getInstance(algo)
-                    val hash = digest.digest(src.toByteArray())
-                    val hex = hash.joinToString("") { "%02x".format(it) }
-                    showOutput(out, "$algo: $hex")
-                } catch (_: Exception) {
-                    showOutput(out, "Error computing $algo")
-                }
-            })
-            btnRow.addView(vSpace(activity, 6))
+        fun hashRow(algos: List<String>): LinearLayout {
+            val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            for (algo in algos) {
+                row.addView(button(activity, algo) {
+                    val src = et.text.toString()
+                    if (src.isEmpty()) return@button
+                    try {
+                        val digest = MessageDigest.getInstance(algo)
+                        val hash = digest.digest(src.toByteArray())
+                        val hex = hash.joinToString("") { "%02x".format(it) }
+                        showOutput(out, "$algo: $hex")
+                    } catch (_: Exception) {
+                        showOutput(out, "Error computing $algo")
+                    }
+                })
+                row.addView(vSpace(activity, 6))
+            }
+            return row
         }
-        layout.addView(btnRow)
+        layout.addView(hashRow(listOf("MD5", "SHA-1")))
+        layout.addView(vSpace(activity, 6))
+        layout.addView(hashRow(listOf("SHA-256", "SHA-512")))
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
         dialog(activity, "Hash Generator", layout)
@@ -439,11 +499,13 @@ object Toolbox {
     // ------------------------------------------------------------ 6. JSON Formatter
 
     private fun showJson(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "Paste JSON here", multiline = true)
+        if (initial.isNotBlank()) et.setText(initial)
         val out = output(activity)
         layout.addView(et)
         layout.addView(vSpace(activity, 8))
@@ -470,11 +532,13 @@ object Toolbox {
     // ------------------------------------------------------------ 7. URL Codec
 
     private fun showUrlCodec(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "URL or encoded string", multiline = true)
+        if (initial.isNotBlank()) et.setText(initial)
         val out = output(activity)
         layout.addView(et)
         layout.addView(vSpace(activity, 8))
@@ -519,11 +583,13 @@ object Toolbox {
     // ------------------------------------------------------------ 9. Timestamp
 
     private fun showTimestamp(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "Epoch ms or date (yyyy-MM-dd HH:mm:ss)")
+        if (initial.isNotBlank()) et.setText(initial)
         val out = output(activity)
         layout.addView(et)
         layout.addView(vSpace(activity, 8))
@@ -623,11 +689,13 @@ object Toolbox {
     // ------------------------------------------------------------ 12. Color Picker
 
     private fun showColorPicker(activity: Activity) {
+        val initial = takePendingInput()
         val layout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
         val et = input(activity, "Hex color (e.g. #FF5733 or FF5733)")
+        if (initial.isNotBlank()) et.setText(initial.trim())
         val preview = View(activity).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(activity, 48),
@@ -657,5 +725,224 @@ object Toolbox {
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
         dialog(activity, "Color Picker", layout)
+    }
+
+    // ------------------------------------------------------------ 13. Base Converter
+
+    private fun showBaseConverter(activity: Activity) {
+        val initial = takePendingInput()
+        val layout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
+        }
+        val et = input(activity, "Number — dec, 0x… hex or 0b… binary")
+        if (initial.isNotBlank()) et.setText(initial.trim())
+        val out = output(activity)
+        layout.addView(et)
+        layout.addView(vSpace(activity, 8))
+        layout.addView(button(activity, "Convert") {
+            val s = et.text.toString().trim()
+            if (s.isEmpty()) return@button
+            try {
+                val v = when {
+                    s.startsWith("0x", ignoreCase = true) -> s.substring(2).toLong(16)
+                    s.startsWith("0b", ignoreCase = true) -> s.substring(2).toLong(2)
+                    else -> s.toLong()
+                }
+                showOutput(
+                    out,
+                    "DEC: $v\nHEX: 0x${v.toString(16).uppercase()}\nOCT: 0o${v.toString(8)}\nBIN: 0b${v.toString(2)}",
+                )
+            } catch (_: Exception) {
+                showOutput(out, "Invalid number")
+            }
+        })
+        layout.addView(vSpace(activity, 8))
+        layout.addView(out)
+        dialog(activity, "Base Converter", layout)
+    }
+
+    // ------------------------------------------------------------ 14. Regex Tester
+
+    private fun showRegexTester(activity: Activity) {
+        val initial = takePendingInput()
+        val layout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
+        }
+        val patternEt = input(activity, "Pattern, e.g. \\d{3}-\\d{4}")
+        val sampleEt = input(activity, "Sample text to test", multiline = true)
+        if (initial.isNotBlank()) sampleEt.setText(initial)
+        val out = output(activity)
+        layout.addView(label(activity, "Pattern"))
+        layout.addView(patternEt)
+        layout.addView(vSpace(activity, 6))
+        layout.addView(label(activity, "Sample"))
+        layout.addView(sampleEt)
+        layout.addView(vSpace(activity, 8))
+        layout.addView(button(activity, "Test") {
+            val pattern = patternEt.text.toString()
+            val sample = sampleEt.text.toString()
+            if (pattern.isEmpty() || sample.isEmpty()) {
+                showOutput(out, "Enter a pattern and sample text")
+                return@button
+            }
+            try {
+                val regex = Regex(pattern)
+                val matches = regex.findAll(sample).map { it.value }.toList()
+                showOutput(
+                    out,
+                    if (matches.isEmpty()) "No matches"
+                    else "${matches.size} match(es):\n" + matches.distinct().joinToString("\n"),
+                )
+            } catch (e: Exception) {
+                showOutput(out, "Invalid pattern: ${e.message}")
+            }
+        })
+        layout.addView(vSpace(activity, 8))
+        layout.addView(out)
+        dialog(activity, "Regex Tester", layout)
+    }
+
+    // ------------------------------------------------------------ 15. Text Utilities
+
+    private fun showTextUtilities(activity: Activity) {
+        val initial = takePendingInput()
+        val layout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
+        }
+        val et = input(activity, "Text to analyze", multiline = true)
+        if (initial.isNotBlank()) et.setText(initial)
+        val out = output(activity)
+
+        fun stats(): String {
+            val t = et.text.toString()
+            val words = t.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.size
+            return "Words $words · Chars ${t.length} · Lines ${t.count { it == '\\n' } + 1}"
+        }
+
+        fun showTransform(transform: (String) -> String) {
+            val t = et.text.toString()
+            if (t.isEmpty()) return
+            showOutput(out, stats() + "\n----\n" + transform(t))
+        }
+
+        layout.addView(et)
+        layout.addView(vSpace(activity, 8))
+        val row1 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        row1.addView(button(activity, "UPPER") { showTransform { it.uppercase() } })
+        row1.addView(vSpace(activity, 6))
+        row1.addView(button(activity, "lower") { showTransform { it.lowercase() } })
+        layout.addView(row1)
+        layout.addView(vSpace(activity, 6))
+        val row2 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(button(activity, "Title") {
+            showTransform { t ->
+                t.split(Regex("(?<=\\S)(?=\\s)|(?<=\\s)(?=\\S)")).joinToString("") { w ->
+                    if (w.isNotBlank() && w.first().isLetter()) w.replaceFirstChar { it.uppercaseChar() } else w
+                }
+            }
+        })
+        row2.addView(vSpace(activity, 6))
+        row2.addView(button(activity, "Trim") { showTransform { it.trim() } })
+        layout.addView(row2)
+        layout.addView(vSpace(activity, 8))
+        layout.addView(out)
+        dialog(activity, "Text Utilities", layout)
+    }
+
+    // ------------------------------------------------------------ 16. Stopwatch
+
+    private fun showStopwatch(activity: Activity) {
+        val layout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        val timeView = TextView(activity).apply {
+            text = "00:00.00"
+            textSize = 40f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#00ACC1"))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(activity, 12), 0, dp(activity, 12))
+        }
+        val lapsView = TextView(activity).apply {
+            textSize = 13f
+            setTextColor(Color.parseColor("#666666"))
+            visibility = View.GONE
+        }
+        layout.addView(timeView)
+        layout.addView(lapsView)
+
+        var running = false
+        var startedAt = 0L
+        var elapsed = 0L
+        var lapCount = 0
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+        fun format(ms: Long): String {
+            val cs = (ms % 1000) / 10
+            val s = (ms / 1000) % 60
+            val m = (ms / 60000) % 60
+            return "%02d:%02d.%02d".format(m, s, cs)
+        }
+
+        val tick = object : Runnable {
+            override fun run() {
+                if (running) {
+                    timeView.text = format(elapsed + (System.currentTimeMillis() - startedAt))
+                    handler.postDelayed(this, 50)
+                }
+            }
+        }
+
+        var startBtn: TextView? = null
+        startBtn = button(activity, "Start") {
+            if (!running) {
+                running = true
+                startedAt = System.currentTimeMillis()
+                startBtn?.text = "Pause"
+                handler.post(tick)
+            } else {
+                running = false
+                elapsed += System.currentTimeMillis() - startedAt
+                timeView.text = format(elapsed)
+                startBtn?.text = "Start"
+            }
+        }
+        val startBtnRef = startBtn
+        val resetBtn = button(activity, "Reset") {
+            running = false
+            elapsed = 0L
+            lapCount = 0
+            timeView.text = "00:00.00"
+            lapsView.visibility = View.GONE
+            lapsView.text = ""
+            startBtnRef?.text = "Start"
+            handler.removeCallbacks(tick)
+        }
+        val lapBtn = button(activity, "Lap") {
+            val now = if (running) elapsed + (System.currentTimeMillis() - startedAt) else elapsed
+            if (now == 0L) return@button
+            lapCount++
+            lapsView.visibility = View.VISIBLE
+            lapsView.append("Lap $lapCount  ${format(now)}\n")
+        }
+
+        val btnRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        btnRow.addView(startBtnRef)
+        btnRow.addView(vSpace(activity, 8))
+        btnRow.addView(lapBtn)
+        btnRow.addView(vSpace(activity, 8))
+        btnRow.addView(resetBtn)
+        layout.addView(btnRow)
+
+        val dlg = dialog(activity, "Stopwatch", layout)
+        dlg.setOnDismissListener {
+            running = false
+            handler.removeCallbacks(tick)
+        }
     }
 }

@@ -218,6 +218,32 @@ class SettingsStore(context: Context) {
         }
     }
 
+    /** JSON object of tool-id → open count (sorts the toolbox by usage). */
+    fun toolUsageJson(): String = prefs.getString(KEY_TOOL_USAGE, "{}") ?: "{}"
+
+    /** Record one toolbox open so the Tools tab learns what you use most. */
+    fun recordToolUsage(id: String) {
+        try {
+            val obj = org.json.JSONObject(toolUsageJson())
+            obj.put(id, obj.optInt(id, 0) + 1)
+            prefs.edit().putString(KEY_TOOL_USAGE, obj.toString()).apply()
+        } catch (_: Throwable) {
+            // malformed cache — restart learning silently
+        }
+    }
+
+    /** tool-id → open count, for most-used sorting. */
+    fun toolUsage(): Map<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        try {
+            val obj = org.json.JSONObject(toolUsageJson())
+            for (key in obj.keys()) out[key] = obj.optInt(key, 0)
+        } catch (_: Throwable) {
+            // empty map → keep default order
+        }
+        return out
+    }
+
     /**
      * Enabled actions, in the user's menu order. With AI smart order on
      * (default), the most-used actions float to the top; ties keep the
@@ -270,6 +296,7 @@ class SettingsStore(context: Context) {
         put(KEY_MENU_ORDER, org.json.JSONArray(menuOrder()))
         put(KEY_SMART_ORDER, smartOrderEnabled())
         put(KEY_USAGE, org.json.JSONObject(usageJson()))
+        put(KEY_TOOL_USAGE, org.json.JSONObject(toolUsageJson()))
         put(KEY_SCHEDULE_ENABLED, scheduleEnabled)
         put(KEY_SCHEDULE_START, scheduleStart)
         put(KEY_SCHEDULE_END, scheduleEnd)
@@ -308,6 +335,7 @@ class SettingsStore(context: Context) {
         }
         if (json.has(KEY_SMART_ORDER)) editor.putBoolean(KEY_SMART_ORDER, json.getBoolean(KEY_SMART_ORDER))
         if (json.has(KEY_USAGE)) editor.putString(KEY_USAGE, json.getJSONObject(KEY_USAGE).toString())
+        if (json.has(KEY_TOOL_USAGE)) editor.putString(KEY_TOOL_USAGE, json.getJSONObject(KEY_TOOL_USAGE).toString())
         if (json.has(KEY_SCHEDULE_ENABLED)) editor.putBoolean(KEY_SCHEDULE_ENABLED, json.getBoolean(KEY_SCHEDULE_ENABLED))
         if (json.has(KEY_SCHEDULE_START)) editor.putInt(KEY_SCHEDULE_START, json.getInt(KEY_SCHEDULE_START))
         if (json.has(KEY_SCHEDULE_END)) editor.putInt(KEY_SCHEDULE_END, json.getInt(KEY_SCHEDULE_END))
@@ -364,6 +392,7 @@ class SettingsStore(context: Context) {
         private const val KEY_MENU_ORDER = "menu_order"
         private const val KEY_SMART_ORDER = "smart_order"
         private const val KEY_USAGE = "usage_counts"
+        private const val KEY_TOOL_USAGE = "tool_usage"
         private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
         private const val KEY_SCHEDULE_START = "schedule_start"
         private const val KEY_SCHEDULE_END = "schedule_end"

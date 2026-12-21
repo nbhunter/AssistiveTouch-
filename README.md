@@ -39,7 +39,8 @@
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
 | 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
-| 🧰 **12 built-in tools** | Calculator, Unit Converter, Base64, Hash, Password, JSON, URL, UUID, Timestamp, Percentage, Random, Color — in the Tools tab. |
+| 🧰 **16 built-in tools** | Calculator, Unit Converter, Base64, Hash (MD5→SHA-512), Password, JSON, URL, UUID, Timestamp, Percentage, Random, Color, Base Converter, Regex, Text Utilities, Stopwatch — searchable, most-used first. |
+| 📤 **Share to tool** | Share text from any app → route it into the right tool instantly. |
 | 🗂️ **Bottom tab bar** | Tools · Settings · About — three tabs at the footer, water-glass styled. |
 | 🔄 **In-app updates** | New releases install from inside the app — check, download, update without uninstalling. |
 | 🟦 **Quick Settings tile** | Toggle the button straight from the status bar shade, like a first-class system control. |
@@ -53,6 +54,23 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.8.0
+
+- 📤 **Share to any tool** — pick GlassKit from any app's share sheet and
+  route the text straight into Calculator, Base64, Hash, JSON, URL,
+  Regex, Text Utilities and more (10 text-capable tools).
+- 🔍 **Tool search** — live filter on the Tools tab; finds any of the 16
+  tools in two taps.
+- 📈 **Most-used sorting** — the grid floats the tools you open most to
+  the top (backed up with Settings).
+- 🔢 **Base Converter** — DEC / HEX / OCT / BIN in one shot (`0x`/`0b`
+  prefixes accepted).
+- 🔎 **Regex Tester** — pattern + sample, match list with count.
+- 📝 **Text Utilities** — UPPER / lower / Title / Trim plus word, char
+  and line counts.
+- ⏱️ **Stopwatch** — start / pause / reset / laps, hundredths precision.
+- 🔑 **SHA-512** — added alongside MD5, SHA-1 and SHA-256.
 
 ## 🆕 What's new in v1.7.0
 
