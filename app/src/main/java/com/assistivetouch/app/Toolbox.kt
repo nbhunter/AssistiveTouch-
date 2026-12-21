@@ -227,6 +227,20 @@ object Toolbox {
         }
         val categories = unitCategories.keys.toList()
         var catIdx = 0
+        val fromView = TextView(activity).apply {
+            text = "From: —"
+            textSize = 15f
+            setTextColor(Color.parseColor("#222222"))
+            setPadding(0, 0, 0, dp(activity, 4))
+            isClickable = true
+        }
+        val toView = TextView(activity).apply {
+            text = "To: —"
+            textSize = 15f
+            setTextColor(Color.parseColor("#222222"))
+            setPadding(0, 0, 0, dp(activity, 8))
+            isClickable = true
+        }
         val catView = TextView(activity).apply {
             text = "Category: ${categories[0]}"
             textSize = 15f
@@ -244,20 +258,6 @@ object Toolbox {
                     }
                     .show()
             }
-        }
-        val fromView = TextView(activity).apply {
-            text = "From: —"
-            textSize = 15f
-            setTextColor(Color.parseColor("#222222"))
-            setPadding(0, 0, 0, dp(activity, 4))
-            isClickable = true
-        }
-        val toView = TextView(activity).apply {
-            text = "To: —"
-            textSize = 15f
-            setTextColor(Color.parseColor("#222222"))
-            setPadding(0, 0, 0, dp(activity, 8))
-            isClickable = true
         }
         val et = input(activity, "Value")
         val out = output(activity)
