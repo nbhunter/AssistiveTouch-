@@ -157,7 +157,10 @@
     <string name="update_later">Later</string>
 
     <string name="hero_tagline">Free water liquid glass toolkit — tools, control &amp; more</string>
-    <string name="tools_tagline">12 built-in tools for hacker, student, developer &amp; everyone</string>
+    <string name="tools_tagline">16 built-in tools for hacker, student, developer &amp; everyone</string>
+    <string name="tools_search_hint">Search tools…</string>
+    <string name="tools_no_results">No tools match "%1$s"</string>
+    <string name="share_chooser_title">Process shared text with…</string>
 
     <string name="toast_muted">Ringer: vibrate</string>
     <string name="toast_ringer_on">Ringer: normal</string>

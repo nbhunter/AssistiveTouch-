@@ -158,7 +158,10 @@
     <string name="update_later">পরে</string>
 
     <string name="hero_tagline">ফ্রি ওয়াটার লিকুয়িড গ্লাস টুলকিট — টুল, কন্ট্রোল ও আরও অনেক কিছু</string>
-    <string name="tools_tagline">হ্যাকার, শিক্ষার্থী, ডেভেলপার ও সবার জন্য ১২টি বিল্ট-ইন টুল</string>
+    <string name="tools_tagline">হ্যাকার, শিক্ষার্থী, ডেভেলপার ও সবার জন্য ১৬টি বিল্ট-ইন টুল</string>
+    <string name="tools_search_hint">টুল খুঁজুন…</string>
+    <string name="tools_no_results">"%1$s" নামে কোনো টুল পাওয়া যায়নি</string>
+    <string name="share_chooser_title">শেয়ার করা টেক্সট কোন টুলে চালাবেন…</string>
 
     <string name="toast_muted">রিঙ্গার: ভাইব্রেট</string>
     <string name="toast_ringer_on">রিঙ্গার: নরমাল</string>

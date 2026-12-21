@@ -124,6 +124,19 @@
             android:exported="false"
             android:label="@string/about_page_title" />
 
+        <!-- Share-to-tool: receive plain text from any app's share sheet -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Serves the downloaded update APK to the system installer -->
         <provider
             android:name="androidx.core.content.FileProvider"
