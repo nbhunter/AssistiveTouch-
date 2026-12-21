@@ -819,7 +819,7 @@ object Toolbox {
         fun stats(): String {
             val t = et.text.toString()
             val words = t.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.size
-            return "Words $words · Chars ${t.length} · Lines ${t.count { it == '\\n' } + 1}"
+            return "Words $words · Chars ${t.length} · Lines ${t.count { it == '\n' } + 1}"
         }
 
         fun showTransform(transform: (String) -> String) {
