@@ -182,4 +182,18 @@
     <string name="toast_action_unavailable">এই অ্যাকশনটির জন্য নতুন অ্যান্ড্রয়েড সংস্করণ প্রয়োজন</string>
     <string name="toast_screenshot_taken">স্ক্রিনশট সংরক্ষিত হয়েছে</string>
     <string name="toast_notif_asked">সার্ভিসটি না মারাতে নোটিফিকেশনের অনুমতি দিন</string>
+
+    <!-- QR Code tool (v1.11.0) -->
+    <string name="qr_generate">তৈরি</string>
+    <string name="qr_scan">স্ক্যান</string>
+    <string name="qr_hint">এনকোড করার জন্য লেখা বা URL</string>
+    <string name="qr_empty">আগে কিছু লিখুন</string>
+    <string name="qr_scan_hint">QR কোডের দিকে ক্যামেরা তুলুন</string>
+    <string name="qr_permission_msg">QR কোড স্ক্যান করতে GlassKit-এর ক্যামেরার অনুমতি লাগবে।</string>
+    <string name="qr_grant">ক্যামেরার অনুমতি দিন</string>
+    <string name="qr_no_camera">এই ডিভাইসে ক্যামেরা নেই</string>
+    <string name="qr_copy">কপি</string>
+    <string name="qr_copied">কপি হয়েছে</string>
+    <string name="qr_open">লিংক খুলুন</string>
+    <string name="qr_share_image">ছবি শেয়ার</string>
 </resources>

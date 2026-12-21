@@ -55,6 +55,23 @@
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
 
+## 🆕 What's new in v1.11.0
+
+- 📷 **QR Code tool** — generate QR images from any text or URL (ZXing,
+  shareable as PNG through the system share sheet) and **scan live** with
+  a full-screen iOS-style camera scanner (CameraX preview + on-device
+  ZXing decode, corner-bracket reticle, runtime permission card). Scan
+  results can be copied or opened as a link — and shared text now feeds
+  straight into the tool.
+- 🧮 **Calculator history tape (iOS 18)** — the ☰ button opens a history
+  panel: every calculation is recorded as `expression = result` (kept
+  across sessions, newest first, capped at 50). Tap an entry to reload
+  its result, long-press to delete one, Clear to wipe all.
+- 🧭 **Tab bar minimises on scroll (iOS 26)** — scroll down and the
+  floating capsule slides away to focus on content; scroll up and it
+  fluidly returns, exactly like the Liquid Glass behaviour Apple
+  introduced in iOS 26.
+
 ## 🆕 What's new in v1.10.0
 
 - 📱 **Full-page tools** — every tool now opens as its own screen with an

@@ -1,14 +1,27 @@
 package com.assistivetouch.app
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.FileProvider
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import java.io.File
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -64,7 +77,7 @@ object Toolbox {
     /** Tool ids whose input field accepts text shared from other apps. */
     val textCapable: Set<String> = setOf(
         "calc", "base64", "hash", "json", "url", "color", "timestamp",
-        "text", "regex", "base",
+        "text", "regex", "base", "qr",
     )
 
     /**
@@ -105,6 +118,8 @@ object Toolbox {
             R.drawable.ic_tool_regex, 0xFF32ADE6.toInt()),
         Tool("text", "Text Utilities", "📝", ::buildTextUtilities,
             R.drawable.ic_tool_text, 0xFF007AFF.toInt()),
+        Tool("qr", "QR Code", "📷", ::buildQrCode,
+            R.drawable.ic_qr, 0xFF34C759.toInt()),
         Tool("stopwatch", "Stopwatch", "⏲️", ::buildStopwatch,
             R.drawable.ic_tool_stopwatch, 0xFFFF3B30.toInt()),
     )
@@ -283,6 +298,28 @@ object Toolbox {
         var entering = false
         var evaluated = false
 
+        // ---- iOS 18 history tape ----------------------------------------
+        val prefs = activity.getSharedPreferences("calc_history", Activity.MODE_PRIVATE)
+        val history = (prefs.getString("entries", "") ?: "")
+            .split('\n')
+            .filter { it.isNotEmpty() }
+            .mapNotNull { line ->
+                val i = line.indexOf('=')
+                if (i <= 0) null else line.substring(0, i) to line.substring(i + 1)
+            }
+            .toMutableList()
+        val tokens = mutableListOf<String>()   // completed expr parts: "12", "+", "5"
+        fun saveHistory() {
+            prefs.edit()
+                .putString("entries", history.joinToString("\n") { "${it.first}=${it.second}" })
+                .apply()
+        }
+        fun addHistory(expr: String, result: String) {
+            history.add(0, expr to result)
+            while (history.size > 50) history.removeAt(history.lastIndex)
+            saveHistory()
+        }
+
         fun fmt(v: Double): String {
             if (v.isNaN() || v.isInfinite()) return "Error"
             if (v == Math.floor(v) && Math.abs(v) < 1e15) return v.toLong().toString()
@@ -364,6 +401,7 @@ object Toolbox {
                         acc = null; pendingOp = null; lastOp = null
                         evaluated = false
                         entry = "0"; entering = false
+                        tokens.clear()
                     }
                     if (label == ".") {
                         if (!entering) { entry = "0."; entering = true }
@@ -398,6 +436,7 @@ object Toolbox {
                             } else {
                                 acc = null; pendingOp = null; lastOp = null
                                 entry = "0"; entering = false; evaluated = false
+                                tokens.clear()
                             }
                         }
                         "+/−" -> {
@@ -434,6 +473,21 @@ object Toolbox {
                 layoutParams = LinearLayout.LayoutParams(keySize(), keySize())
                 isClickable = true
                 setOnClickListener {
+                    // history tape: close the current operand before the op
+                    if (evaluated) {
+                        tokens.clear()
+                        tokens.add(fmt(acc ?: current()))
+                    } else if (entering) {
+                        tokens.add(entry)
+                    } else if (tokens.isEmpty()) {
+                        tokens.add(fmt(current()))
+                    }
+                    val opStr = op.toString()
+                    if (tokens.isNotEmpty() && tokens.last() in listOf("+", "−", "×", "÷")) {
+                        tokens[tokens.lastIndex] = opStr
+                    } else {
+                        tokens.add(opStr)
+                    }
                     evaluated = false
                     if (entering) {
                         val v = current()
@@ -471,6 +525,19 @@ object Toolbox {
                     val op = pendingOp ?: lastOp ?: return@setOnClickListener
                     val a = acc ?: current()
                     val result = apply(a, op, rhs)
+                    // history tape: record "12 + 5 = 17"
+                    run {
+                        val parts = tokens.toMutableList()
+                        val operand = if (entering) entry else fmt(rhs)
+                        if (parts.isEmpty()) parts.add(fmt(a))
+                        if (parts.last() in listOf("+", "−", "×", "÷")) {
+                            parts.add(operand)
+                        } else {
+                            parts.add(op.toString())
+                            parts.add(operand)
+                        }
+                        addHistory(parts.joinToString(" "), fmt(result))
+                    }
                     lastOp = op; lastOperand = rhs
                     acc = result
                     pendingOp = null
@@ -485,7 +552,155 @@ object Toolbox {
         val root = page.apply {
             setPadding(dp(activity, 6), dp(activity, 4), dp(activity, 6), dp(activity, 14))
         }
-        root.addView(display)
+
+        // iOS 18 history tape: keypad panel + slide-in history panel
+        val calcPanel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val historyPanel = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f,
+            )
+        }
+        root.addView(calcPanel)
+        root.addView(historyPanel)
+
+        val entriesContainer = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        historyPanel.addView(
+            ScrollView(activity).apply {
+                isVerticalScrollBarEnabled = false
+                addView(entriesContainer, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ))
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f,
+            ),
+        )
+
+        fun hideHistory() {
+            historyPanel.visibility = View.GONE
+            calcPanel.visibility = View.VISIBLE
+        }
+
+        fun renderHistory() {
+            entriesContainer.removeAllViews()
+            if (history.isEmpty()) {
+                entriesContainer.addView(TextView(activity).apply {
+                    text = "(no calculations yet)"
+                    textSize = 14f
+                    setTextColor(Color.parseColor("#8E8E93"))
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(activity, 40), 0, 0)
+                })
+            }
+            for ((expr, res) in history) {
+                val item = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dp(activity, 16), dp(activity, 12), dp(activity, 16), dp(activity, 12))
+                    setOnClickListener {
+                        // iOS: tap an entry to reload its result
+                        acc = res.toDoubleOrNull() ?: return@setOnClickListener
+                        entry = "0"; entering = false; evaluated = false
+                        pendingOp = null
+                        render()
+                        hideHistory()
+                    }
+                    setOnLongClickListener {
+                        history.remove(expr to res)
+                        saveHistory()
+                        renderHistory()
+                        true
+                    }
+                }
+                item.addView(TextView(activity).apply {
+                    text = expr
+                    textSize = 13f
+                    setTextColor(Color.parseColor("#8E8E93"))
+                })
+                item.addView(TextView(activity).apply {
+                    text = res
+                    textSize = 22f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.WHITE)
+                    setPadding(0, dp(activity, 2), 0, 0)
+                })
+                entriesContainer.addView(item)
+                entriesContainer.addView(View(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 1,
+                    )
+                    setBackgroundColor(Color.parseColor("#2C2C2E"))
+                })
+            }
+        }
+
+        fun showHistory() {
+            calcPanel.visibility = View.GONE
+            historyPanel.visibility = View.VISIBLE
+            renderHistory()
+        }
+
+        // history header: Clear · History · Done
+        historyPanel.addView(
+            LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(activity, 8), dp(activity, 10), dp(activity, 8), dp(activity, 6))
+                addView(TextView(activity).apply {
+                    text = "Clear"
+                    textSize = 15f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.parseColor("#FF3B30"))
+                    setPadding(dp(activity, 12), dp(activity, 6), dp(activity, 12), dp(activity, 6))
+                    isClickable = true
+                    setOnClickListener {
+                        history.clear()
+                        saveHistory()
+                        renderHistory()
+                    }
+                })
+                addView(TextView(activity).apply {
+                    text = "History"
+                    textSize = 17f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.WHITE)
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                addView(TextView(activity).apply {
+                    text = "Done"
+                    textSize = 15f
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setTextColor(Color.parseColor("#00ACC1"))
+                    setPadding(dp(activity, 12), dp(activity, 6), dp(activity, 12), dp(activity, 6))
+                    isClickable = true
+                    setOnClickListener { hideHistory() }
+                })
+            },
+        )
+        // the header was appended after the entries — move it to the top
+        run {
+            val header = historyPanel.getChildAt(1)
+            historyPanel.removeViewAt(1)
+            historyPanel.addView(header, 0)
+        }
+
+        val tapeBtn = TextView(activity).apply {
+            text = "☰"
+            textSize = 22f
+            setTextColor(Color.parseColor("#A5A5A5"))
+            setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 2))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "History"
+            setOnClickListener { showHistory() }
+        }
+        calcPanel.addView(tapeBtn)
+        calcPanel.addView(display)
 
         fun row(vararg views: View) {
             val r = LinearLayout(activity).apply {
@@ -494,7 +709,7 @@ object Toolbox {
                 setPadding(0, gap() / 2, 0, gap() / 2)
             }
             for (v in views) r.addView(v)
-            root.addView(r)
+            calcPanel.addView(r)
         }
 
         val ac = functionKey("AC")
@@ -517,7 +732,7 @@ object Toolbox {
         bottom.addView(digitKey("0", wide = true))
         bottom.addView(digitKey("."))
         bottom.addView(equalsKey())
-        root.addView(bottom)
+        calcPanel.addView(bottom)
 
         // ---- shared-text prefill: evaluate expression, show result --------
         if (initial.isNotBlank()) {
@@ -1109,6 +1324,292 @@ object Toolbox {
     }
 
     // ------------------------------------------------------------ 16. Stopwatch
+
+    // ---------------------------------------------------------- QR Code (v1.11.0)
+
+    /** Encode text into a QR bitmap (quiet zone included via MARGIN hint). */
+    private fun encodeQr(text: String, size: Int): Bitmap? = try {
+        val matrix = QRCodeWriter().encode(
+            text, BarcodeFormat.QR_CODE, size, size,
+            mapOf(
+                EncodeHintType.CHARACTER_SET to "UTF-8",
+                EncodeHintType.MARGIN to 4,
+            ),
+        )
+        val bmp = Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
+        for (y in 0 until matrix.height) {
+            for (x in 0 until matrix.width) {
+                bmp.setPixel(x, y, if (matrix.get(x, y)) Color.BLACK else Color.WHITE)
+            }
+        }
+        bmp
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun copyText(activity: Activity, text: String) {
+        val cm = activity.getSystemService(Activity.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("GlassKit", text))
+        Toast.makeText(activity, R.string.qr_copied, Toast.LENGTH_SHORT).show()
+    }
+
+    /** Share the QR PNG through the app's FileProvider (falls back to copy). */
+    private fun shareQrImage(activity: Activity, bmp: Bitmap?, text: String) {
+        if (bmp == null) return
+        try {
+            val file = File(activity.filesDir, "qr_share.png")
+            file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val uri = FileProvider.getUriForFile(
+                activity, activity.packageName + ".fileprovider", file,
+            )
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivity(
+                Intent.createChooser(send, activity.getString(R.string.qr_share_image)),
+            )
+        } catch (e: Exception) {
+            copyText(activity, text)
+        }
+    }
+
+    /** QR Code tool: iOS segmented control with Generate and Scan panels. */
+    private fun buildQrCode(activity: Activity, page: LinearLayout, initial: String) {
+        var lastBitmap: Bitmap? = null
+
+        // ---- iOS segmented control ---------------------------------------
+        fun makeSeg(text: String): TextView = TextView(activity).apply {
+            this.text = text
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#8E8E93"))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(0, dp(activity, 8), 0, dp(activity, 8))
+        }
+        fun paintSeg(selected: TextView, other: TextView) {
+            selected.background = GradientDrawable().apply {
+                cornerRadius = dp(activity, 7).toFloat()
+                setColor(Color.WHITE)
+            }
+            selected.setTextColor(Color.BLACK)
+            selected.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            other.background = null
+            other.setTextColor(Color.parseColor("#8E8E93"))
+            other.typeface = android.graphics.Typeface.DEFAULT
+        }
+        val segGenerate = makeSeg(activity.getString(R.string.qr_generate))
+        val segScan = makeSeg(activity.getString(R.string.qr_scan))
+        val track = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(activity, 9).toFloat()
+                setColor(Color.parseColor("#E3E3E8"))
+            }
+            setPadding(dp(activity, 2), dp(activity, 2), dp(activity, 2), dp(activity, 2))
+        }
+        track.addView(segGenerate)
+        track.addView(segScan)
+        page.addView(track)
+
+        val body = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(activity, 14) }
+        }
+        page.addView(body)
+
+        // ---- Generate panel ------------------------------------------------
+        val gen = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val et = input(activity, activity.getString(R.string.qr_hint), multiline = true)
+        if (initial.isNotBlank()) et.setText(initial)
+        gen.addView(et)
+
+        val qrImage = ImageView(activity).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            visibility = View.GONE
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(activity, 12), dp(activity, 12), dp(activity, 12), dp(activity, 12))
+            layoutParams = LinearLayout.LayoutParams(dp(activity, 260), dp(activity, 260)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(activity, 16)
+            }
+        }
+        gen.addView(qrImage)
+
+        val shareRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(activity, 10)
+            }
+        }
+        val shareBtn = button(activity, activity.getString(R.string.qr_share_image)) {
+            shareQrImage(activity, lastBitmap, et.text.toString())
+        }
+        shareBtn.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { marginEnd = dp(activity, 10) }
+        val copyBtn = button(activity, activity.getString(R.string.qr_copy)) {
+            copyText(activity, et.text.toString())
+        }
+        shareRow.addView(shareBtn)
+        shareRow.addView(copyBtn)
+        gen.addView(shareRow)
+
+        fun generate() {
+            val text = et.text.toString().trim()
+            if (text.isEmpty()) {
+                Toast.makeText(activity, R.string.qr_empty, Toast.LENGTH_SHORT).show()
+                return
+            }
+            val bmp = encodeQr(text, 720)
+            if (bmp != null) {
+                lastBitmap = bmp
+                qrImage.setImageBitmap(bmp)
+                qrImage.visibility = View.VISIBLE
+                shareRow.visibility = View.VISIBLE
+            }
+        }
+        val btnGen = button(activity, activity.getString(R.string.qr_generate)) { generate() }
+        btnGen.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(activity, 12) }
+        gen.addView(btnGen)
+        body.addView(gen)
+
+        // ---- Scan-result card ---------------------------------------------
+        val resultCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            background = GradientDrawable().apply {
+                cornerRadius = dp(activity, 14).toFloat()
+                setColor(Color.WHITE)
+            }
+            setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 18))
+        }
+        val resultText = TextView(activity).apply {
+            textSize = 15f
+            setTextColor(Color.BLACK)
+            setTextIsSelectable(true)
+        }
+        resultCard.addView(resultText)
+        val resultRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(activity, 16)
+            }
+        }
+        val resCopy = button(activity, activity.getString(R.string.qr_copy)) {
+            copyText(activity, resultText.text.toString())
+        }
+        resCopy.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { marginEnd = dp(activity, 10) }
+        val resOpen = button(activity, activity.getString(R.string.qr_open)) {
+            try {
+                activity.startActivity(
+                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(resultText.text.toString())),
+                )
+            } catch (e: Exception) {
+                // not a browsable link — ignore
+            }
+        }
+        resultRow.addView(resCopy)
+        resultRow.addView(resOpen)
+        resultCard.addView(resultRow)
+        val resDone = button(activity, "Done") { }
+        resDone.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(activity, 10) }
+        resultCard.addView(resDone)
+        body.addView(resultCard)
+
+        // ---- Scan panel ----------------------------------------------------
+        val scan = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            setPadding(0, dp(activity, 48), 0, 0)
+        }
+        scan.addView(ImageView(activity).apply {
+            setImageResource(R.drawable.ic_qr)
+            imageTintList = android.content.res.ColorStateList.valueOf(0xFF34C759.toInt())
+            layoutParams = LinearLayout.LayoutParams(dp(activity, 72), dp(activity, 72)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+            }
+        })
+        val scanHint = label(activity, activity.getString(R.string.qr_scan_hint), 14f).apply {
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = dp(activity, 12)
+            }
+        }
+        scan.addView(scanHint)
+        val scanBtn = button(activity, activity.getString(R.string.qr_scan)) { }
+        scanBtn.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(activity, 18)
+        }
+        scan.addView(scanBtn)
+        body.addView(scan)
+
+        // ---- segment / result switching ------------------------------------
+        fun switchTo(generate: Boolean) {
+            resultCard.visibility = View.GONE
+            gen.visibility = if (generate) View.VISIBLE else View.GONE
+            scan.visibility = if (generate) View.GONE else View.VISIBLE
+            if (generate) paintSeg(segGenerate, segScan) else paintSeg(segScan, segGenerate)
+        }
+        fun showResult(text: String) {
+            gen.visibility = View.GONE
+            scan.visibility = View.GONE
+            resultCard.visibility = View.VISIBLE
+            resultText.text = text
+            resOpen.visibility =
+                if (text.startsWith("http://") || text.startsWith("https://")) View.VISIBLE
+                else View.GONE
+        }
+
+        segGenerate.setOnClickListener { switchTo(true) }
+        segScan.setOnClickListener { switchTo(false) }
+        scanBtn.setOnClickListener {
+            QrScanActivity.onResult = { text ->
+                if (text != null && !activity.isDestroyed) {
+                    activity.runOnUiThread { showResult(text) }
+                }
+            }
+            activity.startActivity(Intent(activity, QrScanActivity::class.java))
+        }
+        resDone.setOnClickListener { switchTo(false) }
+
+        paintSeg(segGenerate, segScan)
+    }
 
     private fun buildStopwatch(activity: Activity, page: LinearLayout, initial: String) {
         val layout = page.apply {

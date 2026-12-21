@@ -73,8 +73,9 @@
     </FrameLayout>
 
     <!-- iOS 26 floating capsule tab bar: inset from the edges, glass card
-         with a 1dp hairline, brand-blue selection, no stacked hairline view -->
+         with a 1dp hairline, brand-blue selection, minimises on scroll -->
     <FrameLayout
+        android:id="@+id/bottom_bar_wrap"
         android:layout_width="match_parent"
         android:layout_height="66dp"
         android:paddingStart="14dp"
