@@ -31,12 +31,35 @@ object Toolbox {
         val id: String,
         val name: String,
         val emoji: String,
-        val show: (Activity) -> Unit,
+        /** Fills the full-page host ([ToolActivity]) with the tool UI. */
+        val build: (Activity, LinearLayout, String) -> Unit,
         /** iOS-style squircle glyph (white on colored tile). */
         val icon: Int = R.drawable.ic_tool_calc,
         /** Squircle background colour (iOS system palette). */
         val color: Int = 0xFF00ACC1.toInt(),
+        /** Full-bleed black page without scroll (iPhone Calculator). */
+        val fullscreen: Boolean = false,
     )
+
+    /** Look a tool up by id (ToolActivity entry point). */
+    fun byId(id: String): Tool? = all.firstOrNull { it.id == id }
+
+    /** Open a tool as a full page. */
+    fun open(activity: android.app.Activity, tool: Tool) {
+        activity.startActivity(
+            android.content.Intent(activity, ToolActivity::class.java)
+                .putExtra(ToolActivity.EXTRA_TOOL, tool.id),
+        )
+    }
+
+    /** Cleanup registered by live tools (stopwatch timers) — run on page destroy. */
+    @Volatile
+    private var destroyHook: (() -> Unit)? = null
+
+    fun runDestroyHook() {
+        destroyHook?.invoke()
+        destroyHook = null
+    }
 
     /** Tool ids whose input field accepts text shared from other apps. */
     val textCapable: Set<String> = setOf(
@@ -52,37 +75,37 @@ object Toolbox {
     var pendingInput: String = ""
 
     val all: List<Tool> = listOf(
-        Tool("calc", "Calculator", "🧮", ::showCalculator,
-            R.drawable.ic_tool_calc, 0xFF34C759.toInt()),
-        Tool("convert", "Unit Converter", "🔄", ::showUnitConverter,
+        Tool("calc", "Calculator", "🧮", ::buildCalculator,
+            R.drawable.ic_tool_calc, 0xFF34C759.toInt(), fullscreen = true),
+        Tool("convert", "Unit Converter", "🔄", ::buildUnitConverter,
             R.drawable.ic_tool_convert, 0xFF007AFF.toInt()),
-        Tool("base64", "Base64", "🔐", ::showBase64,
+        Tool("base64", "Base64", "🔐", ::buildBase64,
             R.drawable.ic_tool_base64, 0xFF5856D6.toInt()),
-        Tool("hash", "Hash Generator", "🔑", ::showHash,
+        Tool("hash", "Hash Generator", "🔑", ::buildHash,
             R.drawable.ic_tool_hash, 0xFFFF9500.toInt()),
-        Tool("password", "Password Generator", "🛡️", ::showPassword,
+        Tool("password", "Password Generator", "🛡️", ::buildPassword,
             R.drawable.ic_tool_password, 0xFFFF3B30.toInt()),
-        Tool("json", "JSON Formatter", "📋", ::showJson,
+        Tool("json", "JSON Formatter", "📋", ::buildJson,
             R.drawable.ic_tool_json, 0xFFAF52DE.toInt()),
-        Tool("url", "URL Codec", "🔗", ::showUrlCodec,
+        Tool("url", "URL Codec", "🔗", ::buildUrlCodec,
             R.drawable.ic_tool_url, 0xFF007AFF.toInt()),
-        Tool("uuid", "UUID Generator", "🆔", ::showUuid,
+        Tool("uuid", "UUID Generator", "🆔", ::buildUuid,
             R.drawable.ic_tool_uuid, 0xFF5AC8FA.toInt()),
-        Tool("timestamp", "Timestamp", "⏱️", ::showTimestamp,
+        Tool("timestamp", "Timestamp", "⏱️", ::buildTimestamp,
             R.drawable.ic_tool_timestamp, 0xFF8E8E93.toInt()),
-        Tool("percent", "Percentage", "💯", ::showPercentage,
+        Tool("percent", "Percentage", "💯", ::buildPercentage,
             R.drawable.ic_tool_percent, 0xFFFF2D55.toInt()),
-        Tool("random", "Random Number", "🎲", ::showRandom,
+        Tool("random", "Random Number", "🎲", ::buildRandom,
             R.drawable.ic_tool_random, 0xFFFF9F0A.toInt()),
-        Tool("color", "Color Picker", "🎨", ::showColorPicker,
+        Tool("color", "Color Picker", "🎨", ::buildColorPicker,
             R.drawable.ic_tool_color, 0xFFFF375F.toInt()),
-        Tool("base", "Base Converter", "🔢", ::showBaseConverter,
+        Tool("base", "Base Converter", "🔢", ::buildBaseConverter,
             R.drawable.ic_tool_base, 0xFF00C7BE.toInt()),
-        Tool("regex", "Regex Tester", "🔎", ::showRegexTester,
+        Tool("regex", "Regex Tester", "🔎", ::buildRegexTester,
             R.drawable.ic_tool_regex, 0xFF32ADE6.toInt()),
-        Tool("text", "Text Utilities", "📝", ::showTextUtilities,
+        Tool("text", "Text Utilities", "📝", ::buildTextUtilities,
             R.drawable.ic_tool_text, 0xFF007AFF.toInt()),
-        Tool("stopwatch", "Stopwatch", "⏲️", ::showStopwatch,
+        Tool("stopwatch", "Stopwatch", "⏲️", ::buildStopwatch,
             R.drawable.ic_tool_stopwatch, 0xFFFF3B30.toInt()),
     )
 
@@ -170,19 +193,6 @@ object Toolbox {
             layoutParams = LinearLayout.LayoutParams(1, dp(activity, dpVal))
         }
 
-    private fun dialog(activity: Activity, title: String, content: View): AlertDialog {
-        val d = AlertDialog.Builder(activity)
-            .setTitle(title)
-            .setView(content)
-            .setNegativeButton("Close", null)
-            .show()
-        // iOS-style tinted text buttons
-        val accent = activity.getColor(R.color.ios_blue)
-        d.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(accent)
-        d.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(accent)
-        return d
-    }
-
     private fun showOutput(tv: TextView, text: String) {
         tv.text = text
         tv.visibility = View.VISIBLE
@@ -262,8 +272,7 @@ object Toolbox {
      * dark digits with a wide 0 key, right-aligned auto-shrinking
      * display and the active-operator inversion highlight.
      */
-    private fun showCalculator(activity: Activity) {
-        val initial = takePendingInput()
+    private fun buildCalculator(activity: Activity, page: LinearLayout, initial: String) {
 
         // ---- state machine ------------------------------------------------
         var acc: Double? = null            // accumulator
@@ -472,10 +481,9 @@ object Toolbox {
             }
 
         // ---- layout --------------------------------------------------------
-        val root = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.BLACK)
-            setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 14))
+        // Full-bleed black page: ToolActivity already paints the canvas
+        val root = page.apply {
+            setPadding(dp(activity, 6), dp(activity, 4), dp(activity, 6), dp(activity, 14))
         }
         root.addView(display)
 
@@ -522,16 +530,6 @@ object Toolbox {
             }
         }
 
-        val alert = AlertDialog.Builder(activity)
-            .setView(root)
-            .setNegativeButton("Close", null)
-            .show()
-        alert.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(Color.parseColor("#8E8E93"))
-        // widen so the four circular keys keep their 1:1 aspect
-        alert.window?.setLayout(
-            (activity.resources.displayMetrics.widthPixels * 0.92).toInt(),
-            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
         render()
     }
 
@@ -552,8 +550,8 @@ object Toolbox {
         ),
     )
 
-    private fun showUnitConverter(activity: Activity) {
-        val layout = LinearLayout(activity).apply {
+    private fun buildUnitConverter(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -641,7 +639,6 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Unit Converter", layout)
     }
 
     private fun convertTemperature(v: Double, from: String, to: String): Double {
@@ -662,9 +659,8 @@ object Toolbox {
 
     // ------------------------------------------------------------ 3. Base64
 
-    private fun showBase64(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildBase64(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -694,14 +690,12 @@ object Toolbox {
         layout.addView(btnRow)
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Base64", layout)
     }
 
     // ------------------------------------------------------------ 4. Hash
 
-    private fun showHash(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildHash(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -734,13 +728,12 @@ object Toolbox {
         layout.addView(hashRow(listOf("SHA-256", "SHA-512")))
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Hash Generator", layout)
     }
 
     // ------------------------------------------------------------ 5. Password
 
-    private fun showPassword(activity: Activity) {
-        val layout = LinearLayout(activity).apply {
+    private fun buildPassword(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -774,14 +767,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Password Generator", layout)
     }
 
     // ------------------------------------------------------------ 6. JSON Formatter
 
-    private fun showJson(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildJson(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -807,14 +798,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "JSON Formatter", layout)
     }
 
     // ------------------------------------------------------------ 7. URL Codec
 
-    private fun showUrlCodec(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildUrlCodec(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -842,13 +831,12 @@ object Toolbox {
         layout.addView(btnRow)
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "URL Codec", layout)
     }
 
     // ------------------------------------------------------------ 8. UUID
 
-    private fun showUuid(activity: Activity) {
-        val layout = LinearLayout(activity).apply {
+    private fun buildUuid(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -858,14 +846,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "UUID Generator", layout)
     }
 
     // ------------------------------------------------------------ 9. Timestamp
 
-    private fun showTimestamp(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildTimestamp(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -904,13 +890,12 @@ object Toolbox {
         layout.addView(btnRow)
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Timestamp Converter", layout)
     }
 
     // ------------------------------------------------------------ 10. Percentage
 
-    private fun showPercentage(activity: Activity) {
-        val layout = LinearLayout(activity).apply {
+    private fun buildPercentage(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -935,13 +920,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Percentage Calculator", layout)
     }
 
     // ------------------------------------------------------------ 11. Random Number
 
-    private fun showRandom(activity: Activity) {
-        val layout = LinearLayout(activity).apply {
+    private fun buildRandom(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -964,14 +948,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Random Number", layout)
     }
 
     // ------------------------------------------------------------ 12. Color Picker
 
-    private fun showColorPicker(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildColorPicker(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -1005,14 +987,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Color Picker", layout)
     }
 
     // ------------------------------------------------------------ 13. Base Converter
 
-    private fun showBaseConverter(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildBaseConverter(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -1040,14 +1020,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Base Converter", layout)
     }
 
     // ------------------------------------------------------------ 14. Regex Tester
 
-    private fun showRegexTester(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildRegexTester(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -1082,14 +1060,12 @@ object Toolbox {
         })
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Regex Tester", layout)
     }
 
     // ------------------------------------------------------------ 15. Text Utilities
 
-    private fun showTextUtilities(activity: Activity) {
-        val initial = takePendingInput()
-        val layout = LinearLayout(activity).apply {
+    private fun buildTextUtilities(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
         }
@@ -1130,13 +1106,12 @@ object Toolbox {
         layout.addView(row2)
         layout.addView(vSpace(activity, 8))
         layout.addView(out)
-        dialog(activity, "Text Utilities", layout)
     }
 
     // ------------------------------------------------------------ 16. Stopwatch
 
-    private fun showStopwatch(activity: Activity) {
-        val layout = LinearLayout(activity).apply {
+    private fun buildStopwatch(activity: Activity, page: LinearLayout, initial: String) {
+        val layout = page.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), dp(activity, 8))
             gravity = Gravity.CENTER_HORIZONTAL
@@ -1220,8 +1195,8 @@ object Toolbox {
         btnRow.addView(resetBtn)
         layout.addView(btnRow)
 
-        val dlg = dialog(activity, "Stopwatch", layout)
-        dlg.setOnDismissListener {
+        // Page host calls this when the tool screen goes away
+        destroyHook = {
             running = false
             handler.removeCallbacks(tick)
         }

@@ -55,6 +55,23 @@
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
 
+## 🆕 What's new in v1.10.0
+
+- 📱 **Full-page tools** — every tool now opens as its own screen with an
+  iOS navigation bar (back chevron, centred bold title, hairline) instead
+  of a dialog. The Calculator gets a full-bleed black page with a black
+  status bar, and the stopwatch releases its timer when the page closes.
+- 🧭 **Floating iOS 26 tab bar** — the tab bar is now a detached capsule
+  pinned above the bottom edge (inset, 28dp corners, hairline border,
+  soft elevation) following Apple's Liquid Glass layered layout, with
+  brand-blue selection.
+- ⚙️ **Settings-style icon rows** — value rows wear a white glyph on a
+  rounded single-colour tile (Appearance, Data and About sections),
+  matching the iOS Settings grid.
+- 🎨 **New app icon** — redesigned launcher icon: a single centred white
+  droplet with a shine over a teal→cyan gradient (HIG: simple, opaque,
+  one focus, no words).
+
 ## 🆕 What's new in v1.9.0
 
 - 🧮 **Real iPhone Calculator** — black canvas, circular keys, gray
