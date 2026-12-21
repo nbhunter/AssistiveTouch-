@@ -33,6 +33,7 @@ import com.assistivetouch.app.service.AssistiveTouchService
 import com.assistivetouch.app.util.KeepAlive
 import com.assistivetouch.app.util.ScheduleManager
 import com.assistivetouch.app.util.Ui
+import com.assistivetouch.app.util.UpdateChecker
 
 /**
  * iOS-style grouped settings screen: setup checklist, general toggles,
@@ -45,6 +46,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var notifLauncher: ActivityResultLauncher<String>
     private lateinit var exportLauncher: ActivityResultLauncher<String>
     private lateinit var importLauncher: ActivityResultLauncher<Array<String>>
+
+    /** Latest release found by the background update check (null = none/offline). */
+    private var pendingUpdate: UpdateChecker.Latest? = null
+    private var updateChecked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +68,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         buildUi()
+        checkForUpdate(userTriggered = false)
     }
 
     override fun onResume() {
@@ -76,25 +82,7 @@ class MainActivity : AppCompatActivity() {
     private fun buildUi() {
         content.removeAllViews()
 
-        content.addView(
-            TextView(this).apply {
-                text = getString(R.string.app_name)
-                textSize = 34f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(labelColor())
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                setPadding(0, dp(14), 0, 0)
-            },
-        )
-        content.addView(
-            TextView(this).apply {
-                text = getString(R.string.app_tagline)
-                textSize = 15f
-                setTextColor(secondaryColor())
-                setPadding(0, dp(2), 0, dp(6))
-            },
-        )
+        buildHero()
 
         buildStatusSection()
         buildGeneralSection()
@@ -115,6 +103,68 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 setPadding(dp(8), dp(26), dp(8), dp(8))
             },
+        )
+    }
+
+    /**
+     * Gradient hero banner (v1.6.0 visual refresh): app name + live version
+     * chip over an indigo→violet card, with the tagline underneath.
+     */
+    private fun buildHero() {
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_hero)
+            setPadding(dp(20), dp(22), dp(20), dp(20))
+        }
+
+        val titleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        titleRow.addView(
+            TextView(this).apply {
+                text = getString(R.string.app_name)
+                textSize = 28f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(color(R.color.white))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f,
+                )
+            },
+        )
+        titleRow.addView(
+            TextView(this).apply {
+                text = "v" + appVersion()
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(color(R.color.white))
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = GradientDrawable().apply {
+                    setColor(0x33FFFFFF)
+                    cornerRadius = 999f * resources.displayMetrics.density
+                }
+            },
+        )
+        hero.addView(titleRow)
+
+        hero.addView(
+            TextView(this).apply {
+                text = getString(R.string.hero_tagline)
+                textSize = 13.5f
+                setTextColor(0xCCFFFFFF.toInt())
+                setPadding(0, dp(8), 0, 0)
+            },
+        )
+
+        content.addView(
+            hero,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(6) },
         )
     }
 
@@ -385,6 +435,9 @@ class MainActivity : AppCompatActivity() {
         addValueRow(card, getString(R.string.data_import), "") {
             importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
         }
+        addValueRow(card, getString(R.string.update_row_title), updateDisplayValue()) {
+            checkForUpdate(userTriggered = true)
+        }
 
         content.addView(card)
     }
@@ -553,6 +606,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildActionsSection() {
         content.addView(sectionHeader(getString(R.string.settings_section_actions)))
+
+        // AI smart order: the menu floats your most-used actions to the top.
+        val smartCard = card()
+        addSwitchRow(smartCard, getString(R.string.smart_order_title), store.smartOrderEnabled()) {
+            store.setSmartOrderEnabled(it)
+            AssistiveTouchService.refresh(this)
+        }
+        content.addView(smartCard)
+
         val card = card()
 
         // Shown in the user's menu order so ↑/↓ visibly rearrange the menu
@@ -781,6 +843,13 @@ class MainActivity : AppCompatActivity() {
         val card = card()
 
         addInfoRow(
+            card, getString(R.string.about_page_title),
+            getString(R.string.about_page_subtitle),
+        ) {
+            startActivity(Intent(this, AboutActivity::class.java))
+        }
+
+        addInfoRow(
             card, getString(R.string.about_github),
             getString(R.string.about_github_subtitle),
         ) {
@@ -821,10 +890,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun sectionHeader(title: String): TextView =
         TextView(this).apply {
-            text = title
-            textSize = 13f
-            setTextColor(secondaryColor())
-            setPadding(dp(16), dp(24), dp(16), dp(8))
+            text = title.uppercase(java.util.Locale.getDefault())
+            textSize = 12.5f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.07f
+            setTextColor(color(R.color.ios_blue))
+            setPadding(dp(16), dp(26), dp(16), dp(8))
         }
 
     private fun card(): LinearLayout =
@@ -1196,6 +1267,94 @@ class MainActivity : AppCompatActivity() {
         packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
     } catch (_: Throwable) {
         "?"
+    }
+
+    // ------------------------------------------------------------ in-app updates
+
+    /** Value shown on the "App update" row: latest known version or current. */
+    private fun updateDisplayValue(): String =
+        pendingUpdate?.let { getString(R.string.update_available, it.version) }
+            ?: getString(R.string.app_version, appVersion())
+
+    /**
+     * Background release check. Silent on open (auto-prompts once per
+     * version); interactive when the row is tapped.
+     */
+    private fun checkForUpdate(userTriggered: Boolean) {
+        if (updateChecked && !userTriggered) return
+        updateChecked = true
+        if (userTriggered) Ui.toast(this, R.string.update_checking)
+        var fetched: UpdateChecker.Latest? = null
+        UpdateChecker.background({
+            fetched = UpdateChecker.fetchLatest()
+        }, {
+            val latest = fetched
+            val current = UpdateChecker.currentVersion(this)
+            if (latest != null && UpdateChecker.isNewer(latest.version, current)) {
+                pendingUpdate = latest
+                if (userTriggered || dismissedVersion() != latest.version) {
+                    showUpdateDialog(latest)
+                }
+            } else {
+                pendingUpdate = null
+                if (userTriggered) {
+                    Ui.toast(this, getString(R.string.update_uptodate, current))
+                }
+            }
+            if (!isFinishing && !isDestroyed) buildUi()
+        })
+    }
+
+    private fun dismissedVersion(): String? =
+        try {
+            getSharedPreferences("update", MODE_PRIVATE).getString("dismissed", null)
+        } catch (_: Throwable) {
+            null
+        }
+
+    private fun showUpdateDialog(latest: UpdateChecker.Latest) {
+        if (isFinishing || isDestroyed) return
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.update_dialog_title))
+            .setMessage(getString(R.string.update_dialog_msg, latest.version))
+            .setPositiveButton(getString(R.string.update_download)) { _, _ -> startDownload(latest) }
+            .setNegativeButton(getString(R.string.update_later)) { _, _ ->
+                try {
+                    getSharedPreferences("update", MODE_PRIVATE).edit()
+                        .putString("dismissed", latest.version).apply()
+                } catch (_: Throwable) {
+                    // ignore
+                }
+            }
+            .show()
+    }
+
+    private fun startDownload(latest: UpdateChecker.Latest) {
+        val url = latest.apkUrl
+        if (url == null) {
+            // Release without a matching APK asset — open the page in a browser.
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(latest.pageUrl)))
+            } catch (_: Throwable) {
+                // no browser
+            }
+            return
+        }
+        Ui.toast(this, R.string.update_downloading)
+        UpdateChecker.download(this, url) { file ->
+            runOnUiThread {
+                if (file == null) {
+                    Ui.toast(this, R.string.update_download_failed)
+                    return@runOnUiThread
+                }
+                if (!UpdateChecker.install(this, file)) {
+                    // Per-source install permission missing: guide the user,
+                    // they return here and tap the row again.
+                    Ui.toast(this, R.string.update_install_hint)
+                    UpdateChecker.openInstallPermission(this)
+                }
+            }
+        }
     }
 
     private fun color(res: Int): Int = ContextCompat.getColor(this, res)

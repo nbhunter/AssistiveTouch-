@@ -38,7 +38,8 @@
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
 | 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
-| ✂️ **Text actions** | Copy / Cut / Paste the text you're editing — straight from the orb, no tiny selection handles needed. |
+| 🤖 **AI Assistant** | One tap opens the device's assistant; AI smart order sorts the menu by what you actually use. |
+| 🔄 **In-app updates** | New releases install from inside the app — check, download, update without uninstalling. |
 | 🟦 **Quick Settings tile** | Toggle the button straight from the status bar shade, like a first-class system control. |
 | 🔔 **Notification actions** | *Settings* and *Hide button* actions live in the persistent notification. |
 | 🔋 **Always alive** | Foreground service + `START_STICKY` + 15-min keep-alive alarm + swipe-away recovery + screen-on self-heal. |
@@ -50,6 +51,24 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.6.0
+
+- 🤖 **AI Assistant** — new menu action that opens the device's assistant
+  (`ACTION_ASSIST`, voice-command fallback); enabled by default.
+- 🧠 **AI smart order** — the menu learns your habits: most-used actions
+  float to the top (toggle in *Actions*; counts back up with Settings).
+- ✂️ **Copy / Cut / Paste removed** — the text-editing actions are gone
+  from the menu, executor, strings and icons.
+- 🎨 **Fresh interface** — indigo→violet gradient hero banner with a live
+  version chip, accent-colored section headers, tidier spacing.
+- 👤 **About & developer page** — in-app screen with your live GitHub
+  profile: avatar, bio, repo/follower stats and a profile button (cached
+  for offline).
+- 🔄 **In-app updates** — checks GitHub Releases on launch and from
+  *Settings → Data → App update*: dialog → download → system installer.
+  Stable signing keeps it an in-place update (never uninstall); one-time
+  "install unknown apps" grant per source.
 
 ## 🆕 What's new in v1.5.0
 

@@ -20,6 +20,7 @@ enum class ActionItem(
 ) {
     HOME("home", R.string.action_home, R.drawable.ic_action_home),
     BACK("back", R.string.action_back, R.drawable.ic_action_back),
+    AI("ai", R.string.action_ai, R.drawable.ic_action_ai),
     RECENTS("recents", R.string.action_recents, R.drawable.ic_action_recents),
     NOTIFICATIONS("notifications", R.string.action_notifications, R.drawable.ic_action_notifications),
     QUICK_SETTINGS("quick_settings", R.string.action_quick_settings, R.drawable.ic_action_quick_settings),
@@ -28,9 +29,6 @@ enum class ActionItem(
     VOLUME_UP("volume_up", R.string.action_volume_up, R.drawable.ic_action_volume_up),
     VOLUME_DOWN("volume_down", R.string.action_volume_down, R.drawable.ic_action_volume_down),
     MUTE("mute", R.string.action_mute, R.drawable.ic_action_mute),
-    COPY("copy", R.string.action_copy, R.drawable.ic_action_copy),
-    CUT("cut", R.string.action_cut, R.drawable.ic_action_cut),
-    PASTE("paste", R.string.action_paste, R.drawable.ic_action_paste),
     TORCH("torch", R.string.action_torch, R.drawable.ic_action_torch);
 
     companion object {
