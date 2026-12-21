@@ -29,9 +29,9 @@ class AboutActivity : AppCompatActivity() {
     private lateinit var nameText: TextView
     private lateinit var bioText: TextView
     private lateinit var avatar: ImageView
-    private lateinit var reposStat: TextView
-    private lateinit var followersStat: TextView
-    private lateinit var followingStat: TextView
+    private lateinit var reposStat: LinearLayout
+    private lateinit var followersStat: LinearLayout
+    private lateinit var followingStat: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,9 +168,14 @@ class AboutActivity : AppCompatActivity() {
     private fun renderFallback() {
         nameText.text = "nbhunter"
         bioText.text = getString(R.string.about_dev_bio_default)
-        reposStat.text = "—"
-        followersStat.text = "—"
-        followingStat.text = "—"
+        setStat(reposStat, "—")
+        setStat(followersStat, "—")
+        setStat(followingStat, "—")
+    }
+
+    /** The stat block's first child is the bold value TextView. */
+    private fun setStat(block: LinearLayout, value: String) {
+        (block.getChildAt(0) as? TextView)?.text = value
     }
 
     private fun fetchProfile(): JSONObject? {
@@ -200,9 +205,9 @@ class AboutActivity : AppCompatActivity() {
             getString(R.string.about_dev_bio_default)
         }
         bioText.text = bio
-        reposStat.text = data.optInt("public_repos").toString()
-        followersStat.text = data.optInt("followers").toString()
-        followingStat.text = data.optInt("following").toString()
+        setStat(reposStat, data.optInt("public_repos").toString())
+        setStat(followersStat, data.optInt("followers").toString())
+        setStat(followingStat, data.optInt("following").toString())
 
         val avatarUrl = data.optString("avatar_url")
         if (avatarUrl.isNotBlank()) loadAvatar(avatarUrl)
