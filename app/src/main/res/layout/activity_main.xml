@@ -72,13 +72,18 @@
         </ScrollView>
     </FrameLayout>
 
+    <!-- iOS-style hairline above the tab bar -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/separator" />
+
     <!-- Bottom tab bar: Tools · Settings · About -->
     <LinearLayout
         android:id="@+id/bottom_bar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:background="@color/card_bg"
-        android:elevation="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"

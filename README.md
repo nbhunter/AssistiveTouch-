@@ -39,7 +39,7 @@
 | 🧩 **Customizable menu** | Home · Back · Recents · Notifications · Control Center · Lock Screen · Screenshot · Volume — toggle every action you want. |
 | 📲 **App shortcuts** | Pin up to 4 favorite apps into the menu with their real icons — one tap launches them. |
 | ⚡ **System actions** | Real global actions via a lean accessibility service (no screen content is ever read). |
-| 🧰 **16 built-in tools** | Calculator, Unit Converter, Base64, Hash (MD5→SHA-512), Password, JSON, URL, UUID, Timestamp, Percentage, Random, Color, Base Converter, Regex, Text Utilities, Stopwatch — searchable, most-used first. |
+| 🧰 **16 built-in tools** | iPhone-style Calculator, Unit Converter, Base64, Hash (MD5→SHA-512), Password, JSON, URL, UUID, Timestamp, Percentage, Random, Color, Base Converter, Regex, Text Utilities, Stopwatch — iOS icon tiles, searchable, most-used first. |
 | 📤 **Share to tool** | Share text from any app → route it into the right tool instantly. |
 | 🗂️ **Bottom tab bar** | Tools · Settings · About — three tabs at the footer, water-glass styled. |
 | 🔄 **In-app updates** | New releases install from inside the app — check, download, update without uninstalling. |
@@ -54,6 +54,18 @@
 <p align="center">
   <img src="docs/settings-mockup.png" alt="iOS-style settings screen" width="320" />
 </p>
+
+## 🆕 What's new in v1.9.0
+
+- 🧮 **Real iPhone Calculator** — black canvas, circular keys, gray
+  function row (AC/C, +/−, %), orange operators with the active-key
+  inversion, wide 0 key, right-aligned auto-shrinking display, chained
+  operations, `=` repeat and shared-text prefill.
+- 🎨 **iOS tool icons** — every tool card now wears an SF-style white
+  glyph on a coloured squircle tile (16 hand-drawn vectors, iOS system
+  palette) instead of emoji.
+- ✨ **iOS polish** — hairline above the tab bar, pill-shaped search
+  field with magnifier, tinted dialog text buttons.
 
 ## 🆕 What's new in v1.8.0
 
