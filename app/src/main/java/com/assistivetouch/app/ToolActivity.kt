@@ -104,7 +104,8 @@ class ToolActivity : Activity() {
         } else {
             val scroll = ScrollView(this).apply {
                 isFillViewport = true
-                scrollbars = View.SCROLLBARS_NONE
+                isVerticalScrollBarEnabled = false
+                isHorizontalScrollBarEnabled = false
                 clipToPadding = false
             }
             scroll.addView(content, LinearLayout.LayoutParams(
